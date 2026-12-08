@@ -1,0 +1,67 @@
+export const cx = (...a) => a.filter(Boolean).join(' ')
+
+const LOCALE = 'id-ID'
+
+export const fmtDate = (iso) =>
+  iso ? new Date(iso).toLocaleDateString(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' }) : '-'
+
+export const fmtTime = (iso) =>
+  iso ? new Date(iso).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', ':') : '-'
+
+export const fmtDateTime = (iso) => (iso ? `${fmtDate(iso)}, ${fmtTime(iso)}` : '-')
+
+export const fmtDay = (iso) =>
+  new Date(iso).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+
+export const dayKey = (iso) => {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// waktu acuan sebuah kunjungan: saat masuk gedung, atau saat registrasi bila belum masuk
+export const visitAt = (v) => v.checkInAt ?? v.registeredAt
+
+export const isToday = (iso) => dayKey(iso) === dayKey(new Date().toISOString())
+
+export const minutesBetween = (a, b) => Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000))
+
+export const fmtDuration = (min) => {
+  if (min == null) return '-'
+  if (min < 60) return `${min} mnt`
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  return m ? `${h} j ${m} mnt` : `${h} j`
+}
+
+export const initials = (name = '') =>
+  name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((s) => s[0].toUpperCase())
+    .join('')
+
+export const timeAgo = (iso) => {
+  const s = Math.round((Date.now() - new Date(iso)) / 1000)
+  if (s < 45) return 'baru saja'
+  if (s < 3600) return `${Math.round(s / 60)} mnt lalu`
+  if (s < 86400) return `${Math.round(s / 3600)} jam lalu`
+  return `${Math.round(s / 86400)} hari lalu`
+}
+
+export const STATUS = {
+  pending: { label: 'Menunggu Approval', tone: 'warn' },
+  approved: { label: 'Disetujui', tone: 'info' },
+  rejected: { label: 'Ditolak', tone: 'bad' },
+  checked_in: { label: 'Di Dalam Gedung', tone: 'ok' },
+  checked_out: { label: 'Selesai', tone: 'muted' },
+}
+
+export const randomToken = (len = 8) => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  let t = ''
+  for (let i = 0; i < len; i++) t += chars[Math.floor(Math.random() * chars.length)]
+  return t
+}
+
+export const qrPayload = (token) => `OCV-${token}`
