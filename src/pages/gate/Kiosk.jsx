@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, KeyRound, LogIn, LogOut, QrCode, ScanFace, Search, ShieldAlert, Sparkles, UserRoundX } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, CreditCard, KeyRound, LogIn, LogOut, QrCode, ScanFace, Search, ShieldAlert, Sparkles, UserRoundX } from 'lucide-react'
 import Logo from '../../components/Logo'
 import Camera from '../../components/Camera'
+import { QRFileButton } from '../../components/QRTools'
+import { useQrScan } from '../../lib/qrScan'
 import PinPad from '../../components/PinPad'
 import { REASONS } from '../../components/CheckoutReasonModal'
 import { Avatar, Badge, Button, Card, Input, Select, Textarea } from '../../components/ui'
 import { useStore } from '../../lib/store'
 import { ADMIN_PIN } from '../../lib/seed'
+import { staffOpen, userByCard, userByToken } from '../../lib/rooms'
 import { fmtTime, isToday } from '../../lib/utils'
 
 const MAX_FAILS = 3
@@ -48,7 +51,7 @@ const BackButton = ({ onClick }) => (
 )
 
 export default function Kiosk() {
-  const { state, session, logout, checkIn, checkOut, logAudit } = useStore()
+  const { state, session, logout, checkIn, checkOut, staffLobbyIn, staffLobbyOut, logAudit } = useStore()
   const nav = useNavigate()
   // mode: home (dua kartu) | method (tiga tab) | result
   const [mode, setMode] = useState('home')
@@ -58,6 +61,8 @@ export default function Kiosk() {
   const [result, setResult] = useState(null)
   const [code, setCode] = useState('')
   const [demoId, setDemoId] = useState('')
+  const [card, setCard] = useState('')
+  const [staffId, setStaffId] = useState('')
   const [scanning, setScanning] = useState(false)
   const [progress, setProgress] = useState(0)
 
@@ -85,12 +90,36 @@ export default function Kiosk() {
           v.checkInAt && isToday(v.checkInAt) ? { type: 'in', at: v.checkInAt, v } : null,
           v.checkOutAt && isToday(v.checkOutAt) ? { type: 'out', at: v.checkOutAt, v } : null,
         ])
+        .concat(
+          state.staffLog.flatMap((e) => {
+            if (e.kind !== 'lobby') return []
+            const u = state.users.find((x) => x.id === e.userId)
+            if (!u) return []
+            const v = { id: `${u.id}-${e.id}`, name: u.name, photo: null, company: `Karyawan · ${u.unit || 'JIEP'}`, checkInMethod: e.method }
+            return [isToday(e.inAt) ? { type: 'in', at: e.inAt, v } : null, e.outAt && isToday(e.outAt) ? { type: 'out', at: e.outAt, v } : null]
+          }),
+        )
         .filter(Boolean)
         .sort((a, b) => new Date(b.at) - new Date(a.at)),
-    [state.visitors],
+    [state.visitors, state.staffLog, state.users],
   )
+
+  // karyawan: check-in untuk yang aktif, punya kartu, dan belum di lobby; check-out untuk yang sedang di lobby
+  const staffList = useMemo(
+    () => state.users.filter((u) => u.status === 'active' && u.rfid && (out ? staffOpen(state.staffLog, u.id, 'lobby') : !staffOpen(state.staffLog, u.id, 'lobby'))),
+    [state.users, state.staffLog, out],
+  )
+  const staffPick = staffList.find((u) => u.id === staffId) ?? staffList[0]
   const demoList = out ? inside : approved
-  const demoVisitor = demoList.find((v) => v.id === demoId) ?? demoList[0]
+  // karyawan untuk demo QR dan wajah (tidak perlu punya kartu)
+  const staffAny = useMemo(
+    () => state.users.filter((u) => u.status === 'active' && (out ? staffOpen(state.staffLog, u.id, 'lobby') : !staffOpen(state.staffLog, u.id, 'lobby'))),
+    [state.users, state.staffLog, out],
+  )
+  const pickedStaff = staffAny.find((u) => u.id === demoId)
+  const demoVisitor = pickedStaff ? null : demoList.find((v) => v.id === demoId) ?? demoList[0] ?? null
+  const demoStaff = pickedStaff ?? (!demoVisitor ? staffAny[0] ?? null : null)
+  const runDemo = (method) => (demoStaff ? staffAction(demoStaff, method) : demoVisitor && finish(demoVisitor, method))
   const manualList = useMemo(() => {
     const t = manualQ.trim().toLowerCase()
     return t ? demoList.filter((v) => [v.name, v.company, v.id].some((x) => x.toLowerCase().includes(t))) : demoList
@@ -187,6 +216,32 @@ export default function Kiosk() {
     finishCheckOut(v, MANUAL, `${r} (PIN admin)`)
   }
 
+  // karyawan check-in/out lobby: dipakai oleh kartu RFID, QR, dan wajah
+  function staffAction(u, method) {
+    if (u.status !== 'active') return fail('Akun tidak aktif', `${u.name} berstatus nonaktif. Silakan hubungi admin.`)
+    const open = staffOpen(state.staffLog, u.id, 'lobby')
+    const who = { name: u.name, photo: null, company: `Karyawan · ${u.unit || 'JIEP'}`, id: u.employeeId || u.id }
+    const first = u.name.split(' ')[0]
+    if (out) {
+      if (!open) return fail('Tidak bisa check-out', `${u.name} belum check-in di lobby.`)
+      staffLobbyOut(u.id, method)
+      setResult({ ok: true, visitor: who, title: `Sampai jumpa, ${first}!`, text: `Check-out karyawan berhasil via ${method}. Hati-hati di jalan.` })
+    } else {
+      if (open) return fail('Sudah check-in', `${u.name} sudah tercatat berada di lobby.`)
+      staffLobbyIn(u.id, method)
+      setResult({ ok: true, visitor: who, title: `Selamat datang, ${first}!`, text: `Check-in karyawan berhasil via ${method}. Selamat bekerja.` })
+    }
+    setCard('')
+    setMode('result')
+  }
+
+  // tap kartu RFID karyawan
+  function tapCard(raw) {
+    const u = userByCard(state.users, raw)
+    if (!u) return fail('Kartu tidak dikenali', 'Nomor kartu tidak terdaftar. Silakan hubungi admin.')
+    staffAction(u, 'Kartu RFID')
+  }
+
   function finishCheckIn(v, method) {
     checkIn(v.id, method)
     setResult({ ok: true, visitor: v, title: `Selamat datang, ${v.name.split(' ')[0]}!`, text: `Check-in berhasil via ${method}. Silakan menuju resepsionis atau area lobby. Selamat berkunjung.` })
@@ -207,6 +262,11 @@ export default function Kiosk() {
   }
 
   function submitCode(raw) {
+    if (raw.trim().toUpperCase().startsWith('EMP')) {
+      const u = userByToken(state.users, raw)
+      if (!u) return fail('QR karyawan tidak dikenali', 'Kode tidak ditemukan. Silakan hubungi admin.')
+      return staffAction(u, 'QR Code')
+    }
     const c = raw.trim().toUpperCase().replace(/^OCV-?/, '')
     if (!c) return
     const v = state.visitors.find((x) => x.token === c)
@@ -216,12 +276,14 @@ export default function Kiosk() {
       return finishCheckOut(v, 'QR Code')
     }
     if (v.status === 'checked_in') return fail('Sudah check-in', `${v.name} sudah berada di dalam gedung.`)
-    if (v.status !== 'approved') return fail('Kunjungan belum disetujui', 'Kunjungan ini belum disetujui atau sudah selesai. Silakan hubungi resepsionis.')
     finishCheckIn(v, 'QR Code')
   }
 
+  const camRef = useRef(null)
+  useQrScan(camRef, mode === 'method' && tab === 'qr' && !scanning, (c) => submitCode(c))
+
   function simulateFace() {
-    if (!demoVisitor || scanning) return
+    if ((!demoVisitor && !demoStaff) || scanning) return
     setScanning(true)
     setProgress(0)
     let p = 0
@@ -230,7 +292,7 @@ export default function Kiosk() {
       if (p >= 100) {
         clearInterval(i)
         setProgress(100)
-        setTimeout(() => finish(demoVisitor, 'Face Recognition'), 350)
+        setTimeout(() => runDemo('Face Recognition'), 350)
       } else setProgress(Math.round(p))
     }, 140)
   }
@@ -239,27 +301,36 @@ export default function Kiosk() {
   const renderDemo = ({ label, busyLabel, onRun, busy }) => (
     <div className="rounded-xl border border-dashed border-line-2 bg-white/70 p-4">
       <p className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-magenta uppercase"><Sparkles className="size-3.5" aria-hidden /> Panel demo</p>
-      {demoList.length ? (
+      {demoList.length || staffAny.length ? (
         <>
-          <p className="mb-3 text-xs text-ink-3">Pilih visitor yang disimulasikan berada di depan kamera (hanya untuk demo):</p>
-          <Select value={demoVisitor?.id ?? ''} onChange={(e) => setDemoId(e.target.value)} disabled={busy}>
-            {demoList.map((v) => <option key={v.id} value={v.id}>{v.name} — {v.company}</option>)}
+          <p className="mb-3 text-xs text-ink-3">Pilih orang yang disimulasikan berada di depan kamera (hanya untuk demo):</p>
+          <Select value={demoStaff?.id ?? demoVisitor?.id ?? ''} onChange={(e) => setDemoId(e.target.value)} disabled={busy}>
+            {demoList.length > 0 && (
+              <optgroup label="Visitor">
+                {demoList.map((v) => <option key={v.id} value={v.id}>{v.name} — {v.company}</option>)}
+              </optgroup>
+            )}
+            {staffAny.length > 0 && (
+              <optgroup label="Karyawan">
+                {staffAny.map((u) => <option key={u.id} value={u.id}>{u.name} — {u.unit || 'JIEP'}</option>)}
+              </optgroup>
+            )}
           </Select>
-          <Button size="lg" className="mt-3 w-full" disabled={!demoVisitor || busy} onClick={onRun}>{busy ? busyLabel : label}</Button>
+          <Button size="lg" className="mt-3 w-full" disabled={(!demoVisitor && !demoStaff) || busy} onClick={onRun}>{busy ? busyLabel : label}</Button>
         </>
       ) : out ? (
         <p className="text-sm text-ink-3">Tidak ada visitor di dalam gedung untuk di-check-out.</p>
       ) : (
-        <p className="text-sm text-ink-3">Belum ada visitor berstatus <b className="text-ink-2">Disetujui</b>. Daftarkan visitor sebagai Resepsionis lalu setujui dari Admin.</p>
+        <p className="text-sm text-ink-3">Belum ada visitor terdaftar yang siap check-in. Daftarkan visitor lewat menu Registrasi Visitor.</p>
       )}
     </div>
   )
 
   const tabCls = (active) =>
-    `inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-3 py-2.5 text-sm font-semibold transition sm:px-5 sm:py-3 sm:text-base ${active ? 'bg-blue text-white shadow-[0_8px_18px_rgba(46,85,163,0.25)]' : 'text-ink-3 hover:bg-tint hover:text-blue'}`
+    `inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-3 py-2.5 text-sm font-semibold transition sm:px-5 sm:py-3 sm:text-base ${active ? 'bg-blue text-white shadow-[0_8px_18px_rgba(0,135,63,0.25)]' : 'text-ink-3 hover:bg-tint hover:text-blue'}`
 
   const KeyBadge = () => (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff5fb] px-3 py-1 text-xs font-semibold text-magenta"><KeyRound className="size-3.5" aria-hidden /> Disahkan PIN admin</span>
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff3e6] px-3 py-1 text-xs font-semibold text-magenta"><KeyRound className="size-3.5" aria-hidden /> Disahkan PIN admin</span>
   )
 
   return (
@@ -287,9 +358,9 @@ export default function Kiosk() {
           <div className="fade-up">
             <p className="text-xs font-semibold tracking-[0.26em] text-magenta uppercase">Gate Utama · Lobby</p>
             <h1 className="mt-3 text-[40px] leading-[1.06] font-extrabold tracking-tight text-ink sm:text-[60px]">
-              Selamat datang di <span className="text-brand-gradient">One Code.</span>
+              Selamat datang di <span className="text-brand-gradient">JIEP Ecogreen.</span>
             </h1>
-            <p className="mt-3 max-w-[620px] text-lg text-ink-2">Pilih keperluan Anda. Pastikan kunjungan Anda sudah disetujui sebelum check-in.</p>
+            <p className="mt-3 max-w-[620px] text-lg text-ink-2">Pilih keperluan Anda. Pastikan Anda sudah didaftarkan oleh resepsionis.</p>
 
             <div className="mt-8 grid gap-4 md:grid-cols-2">
               <ModeCard icon={LogIn} title="Check-in" text="Baru tiba? Catat kedatangan Anda dengan QR code, wajah, atau bantuan admin." tone="bg-blue" onClick={() => openIntent('in')} />
@@ -308,7 +379,7 @@ export default function Kiosk() {
               {todayEvents.length === 0 ? (
                 <p className="px-5 py-8 text-center text-sm text-ink-3">Belum ada check-in atau check-out hari ini.</p>
               ) : (
-                <ul className="max-h-[260px] divide-y divide-[#eef2fb] overflow-y-auto">
+                <ul className="max-h-[260px] divide-y divide-[#e9f1ec] overflow-y-auto">
                   {todayEvents.map((e) => (
                     <li key={`${e.type}-${e.v.id}`} className="flex items-center gap-3 px-5 py-3">
                       <Avatar name={e.v.name} photo={e.v.photo} size={38} />
@@ -336,11 +407,11 @@ export default function Kiosk() {
               <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{out ? 'Check-out' : 'Check-in'}</h2>
             </div>
             <p className="mt-3 max-w-[640px] text-ink-2">
-              {out ? 'Verifikasi dengan QR code atau wajah Anda sendiri untuk mencatat kepulangan.' : 'Pilih cara verifikasi. Pastikan kunjungan Anda sudah disetujui.'}
+              {out ? 'Verifikasi dengan QR code atau wajah Anda sendiri untuk mencatat kepulangan.' : 'Pilih cara verifikasi. Pastikan Anda sudah didaftarkan oleh resepsionis.'}
             </p>
 
-            <div className="mt-6 flex max-w-[620px] gap-1 rounded-full border border-line bg-white p-1.5 shadow-card" role="tablist" aria-label="Metode verifikasi">
-              {[['qr', 'Scan QR', QrCode], ['face', 'Face Recognition', ScanFace], ['manual', 'Manual', KeyRound]].map(([m, label, Icon]) => (
+            <div className="mt-6 flex max-w-[820px] gap-1 rounded-full border border-line bg-white p-1.5 shadow-card" role="tablist" aria-label="Metode verifikasi">
+              {[['qr', 'Scan QR', QrCode], ['face', 'Face Recognition', ScanFace], ['card', 'Tap Kartu', CreditCard], ['manual', 'Manual', KeyRound]].map(([m, label, Icon]) => (
                 <button key={m} role="tab" aria-selected={tab === m} disabled={scanning} onClick={() => selectTab(m)} className={`${tabCls(tab === m)} disabled:opacity-50`}>
                   <Icon className="size-4 shrink-0 sm:size-5" aria-hidden /> <span className="truncate">{label}</span>
                 </button>
@@ -350,7 +421,7 @@ export default function Kiosk() {
             {(tab === 'qr' || tab === 'face') && (
               <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
                 <div>
-                  <Camera className="aspect-[4/3] w-full shadow-pop">
+                  <Camera ref={camRef} className="aspect-[4/3] w-full shadow-pop">
                     <div className="pointer-events-none absolute inset-0">
                       {tab === 'qr' ? (
                         <div className="absolute inset-[16%] rounded-2xl border-[3px] border-white/85" />
@@ -374,12 +445,13 @@ export default function Kiosk() {
                 <div className="space-y-4">
                   {tab === 'qr' ? (
                     <>
-                      <p className="text-[15px] text-ink-2">Tidak bisa scan? Ketik kode di bawah QR pada email Anda.</p>
+                      <p className="text-[15px] text-ink-2">Arahkan QR ke kamera, atau ketik kode di bawah QR pada email Anda.</p>
                       <form onSubmit={(e) => { e.preventDefault(); submitCode(code) }} className="flex gap-2">
                         <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="OCV-XXXXXXXX" aria-label="Kode QR" className="h-12 min-w-0 flex-1 font-mono tracking-widest" />
                         <Button type="submit" size="lg" disabled={!code.trim()}>Cek kode</Button>
                       </form>
-                      {renderDemo({ label: 'Simulasikan scan QR', onRun: () => demoVisitor && finish(demoVisitor, 'QR Code') })}
+                      <QRFileButton onCode={submitCode} />
+                      {renderDemo({ label: 'Simulasikan scan QR', onRun: () => runDemo('QR Code') })}
                     </>
                   ) : (
                     <>
@@ -391,6 +463,35 @@ export default function Kiosk() {
                     QR atau kamera bermasalah?{' '}
                     <button onClick={() => selectTab('manual')} className="cursor-pointer font-semibold text-blue underline-offset-2 hover:underline">Gunakan tab Manual (PIN admin)</button>
                   </p>
+                </div>
+              </div>
+            )}
+
+            {tab === 'card' && (
+              <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+                <Card className="flex aspect-[4/3] w-full flex-col items-center justify-center p-8 text-center">
+                  <span className="inline-flex size-24 items-center justify-center rounded-3xl bg-tint text-blue"><CreditCard className="size-12" aria-hidden /></span>
+                  <h3 className="mt-5 text-2xl font-bold tracking-tight text-ink">Tempelkan kartu karyawan</h3>
+                  <p className="mt-2 max-w-[360px] text-ink-2">Untuk karyawan JIEP. Tempelkan kartu RFID pada pembaca untuk {out ? 'check-out' : 'check-in'}. Visitor memakai tab lain.</p>
+                  <form onSubmit={(e) => { e.preventDefault(); tapCard(card) }} className="mt-5 flex w-full max-w-[380px] gap-2">
+                    <Input autoFocus value={card} onChange={(e) => setCard(e.target.value)} placeholder="Nomor kartu" aria-label="Nomor kartu RFID" className="h-12 min-w-0 flex-1 font-mono tracking-widest" />
+                    <Button type="submit" size="lg" disabled={!card.trim()}>Tap</Button>
+                  </form>
+                  <p className="mt-2 text-xs text-ink-3">Pembaca RFID mengetik nomor kartu lalu Enter secara otomatis.</p>
+                </Card>
+                <div className="rounded-xl border border-dashed border-line-2 bg-white/70 p-4">
+                  <p className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-magenta uppercase"><Sparkles className="size-3.5" aria-hidden /> Panel demo</p>
+                  {staffList.length ? (
+                    <>
+                      <p className="mb-3 text-xs text-ink-3">Pilih karyawan yang menempelkan kartu (hanya untuk demo):</p>
+                      <Select value={staffPick?.id ?? ''} onChange={(e) => setStaffId(e.target.value)}>
+                        {staffList.map((u) => <option key={u.id} value={u.id}>{u.name} — {u.unit || 'JIEP'}</option>)}
+                      </Select>
+                      <Button size="lg" className="mt-3 w-full" disabled={!staffPick} onClick={() => staffPick && tapCard(staffPick.rfid)}>Simulasikan tap kartu</Button>
+                    </>
+                  ) : (
+                    <p className="text-sm text-ink-3">{out ? 'Tidak ada karyawan yang sedang di lobby.' : 'Tidak ada karyawan aktif dengan kartu yang belum check-in. Atur nomor kartu di menu Pengguna & Karyawan.'}</p>
+                  )}
                 </div>
               </div>
             )}
@@ -447,7 +548,7 @@ export default function Kiosk() {
               <div className="mt-6">
                 <KeyBadge />
                 <p className="mt-3 text-ink-2">
-                  {out ? 'Pilih visitor yang akan dicatat check-out.' : 'Pilih visitor (yang sudah disetujui) yang akan dicatat check-in.'}
+                  {out ? 'Pilih visitor yang akan dicatat check-out.' : 'Pilih visitor (yang sudah terdaftar) yang akan dicatat check-in.'}
                 </p>
                 <div className="relative mt-4 max-w-[560px]">
                   <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink-4" aria-hidden />

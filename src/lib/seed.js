@@ -15,20 +15,45 @@ function mulberry32(a) {
 export const ADMIN_PIN = '123456'
 
 // Penerima notifikasi & email approval (tanpa host, semua ke tim admin)
-export const ADMIN_MAIL = { name: 'Tim Admin One Code', email: 'admin.visitor@onecode.id' }
+export const ADMIN_MAIL = { name: 'Tim Admin JIEP', email: 'admin.visitor@jiep.example' }
 
+// Pengguna internal JIEP: akun aplikasi (Admin, Resepsionis, Gate) dan karyawan biasa (peran 'employee', tanpa login).
+// employeeId, phone, unit, position, rfid opsional; nomor kartu RFID unik per orang.
 export const SEED_USERS = [
-  { id: 'U01', name: 'Rina Kusuma', email: 'rina.kusuma@onecode.id', role: 'admin', status: 'active', lastLogin: null },
-  { id: 'U02', name: 'Dewi Lestari', email: 'dewi.lestari@onecode.id', role: 'receptionist', status: 'active', lastLogin: null },
-  { id: 'U03', name: 'Gate Utama (Lobby)', email: 'gate.lobby@onecode.id', role: 'gate', status: 'active', lastLogin: null },
-  { id: 'U04', name: 'Yoga Permana', email: 'yoga.permana@onecode.id', role: 'receptionist', status: 'active', lastLogin: null },
-  { id: 'U05', name: 'Tari Widyastuti', email: 'tari.widyastuti@onecode.id', role: 'admin', status: 'inactive', lastLogin: null },
+  { id: 'U01', name: 'Rina Kusuma', email: 'rina.kusuma@jiep.example', role: 'admin', status: 'active', lastLogin: null, token: 'K7M2Q9XA', employeeId: 'JIEP-0001', phone: '081211110001', unit: 'Administrasi', position: 'Kepala Administrasi', rfid: '0004521001' },
+  { id: 'U02', name: 'Dewi Lestari', email: 'dewi.lestari@jiep.example', role: 'receptionist', status: 'active', lastLogin: null, token: 'P4R8T3WD', employeeId: 'JIEP-0002', phone: '081211110002', unit: 'Front Office', position: 'Resepsionis', rfid: '0004521002' },
+  { id: 'U03', name: 'Gate Utama (Lobby)', email: 'gate.lobby@jiep.example', role: 'gate', status: 'active', lastLogin: null, token: 'GATE0301' },
+  { id: 'U06', name: 'Gate Ruang Meeting', email: 'gate.room@jiep.example', role: 'room_gate', status: 'active', lastLogin: null, token: 'GATE0602' },
+  { id: 'U04', name: 'Yoga Permana', email: 'yoga.permana@jiep.example', role: 'receptionist', status: 'active', lastLogin: null, token: 'H5N6B2ZC' },
+  { id: 'U05', name: 'Tari Widyastuti', email: 'tari.widyastuti@jiep.example', role: 'admin', status: 'inactive', lastLogin: null, token: 'T9V3L7QE' },
+  { id: 'U07', name: 'Bagas Prasetyo', email: 'bagas.prasetyo@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'B2G4S8KM', employeeId: 'JIEP-0101', phone: '081211110101', unit: 'Operasional Kawasan', position: 'Supervisor Operasional', rfid: '0004521101' },
+  { id: 'U08', name: 'Maya Anggraini', email: 'maya.anggraini@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'M6A9C3RT', employeeId: 'JIEP-0102', phone: '081211110102', unit: 'Keuangan', position: 'Staf Keuangan', rfid: '0004521102' },
+  { id: 'U09', name: 'Fajar Nugroho', email: 'fajar.nugroho@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'F8J5D2WX', employeeId: 'JIEP-0103', phone: '081211110103', unit: 'Engineering Estate', position: 'Engineer', rfid: '0004521103' },
+  { id: 'U10', name: 'Lina Marlina', email: 'lina.marlina@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'L3N7P4HV', employeeId: 'JIEP-0104', phone: '081211110104', unit: 'Pemasaran', position: 'Marketing Executive', rfid: '0004521104' },
+  { id: 'U11', name: 'Ahmad Zaki', email: 'ahmad.zaki@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'Z4K9Y6QB', employeeId: 'JIEP-0105', phone: '081211110105', unit: 'Keamanan', position: 'Kepala Keamanan', rfid: '0004521105' },
+  { id: 'U12', name: 'Sari Puspita', email: 'sari.puspita@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'S7E2U5GN', employeeId: 'JIEP-0106', phone: '081211110106', unit: 'SDM', position: 'Staf SDM', rfid: '' },
+  { id: 'U13', name: 'Rizky Ramadhan', email: 'rizky.ramadhan@jiep.example', role: 'employee', status: 'inactive', lastLogin: null, token: 'R5C8X3JA', employeeId: 'JIEP-0107', phone: '081211110107', unit: 'IT', position: 'Staf IT', rfid: '0004521107' },
 ]
 
 export const ROLE_LABEL = {
   admin: 'Admin',
   receptionist: 'Resepsionis',
   gate: 'Gate Visitor',
+  room_gate: 'Gate Ruang Meeting',
+  employee: 'Karyawan',
+}
+
+// peran yang punya akses ke aplikasi; Karyawan hanya data dan kartu RFID (tanpa login)
+export const canLogin = (role) => role !== 'employee'
+
+// Catatan karyawan contoh hari ini (relatif terhadap waktu muat)
+export function buildSeedStaffLog() {
+  const t = (m) => new Date(Date.now() + m * 60_000).toISOString()
+  return [
+    { id: 'SL1', userId: 'U07', kind: 'lobby', roomId: null, bookingId: null, inAt: t(-240), outAt: null, method: 'Kartu RFID', outMethod: null },
+    { id: 'SL2', userId: 'U08', kind: 'lobby', roomId: null, bookingId: null, inAt: t(-230), outAt: t(-35), method: 'Kartu RFID', outMethod: 'Kartu RFID' },
+    { id: 'SL3', userId: 'U09', kind: 'lobby', roomId: null, bookingId: null, inAt: t(-200), outAt: null, method: 'Kartu RFID', outMethod: null },
+  ]
 }
 
 const FIRST = ['Budi', 'Siti', 'Agus', 'Rina', 'Hendra', 'Putri', 'Joko', 'Ayu', 'Dimas', 'Nur', 'Eko', 'Wati', 'Teguh', 'Indah', 'Reza', 'Mega', 'Arief', 'Citra', 'Gilang', 'Fitri', 'Yusuf', 'Nadia', 'Rudi', 'Lestari', 'Bayu', 'Kartika', 'Hadi', 'Vina', 'Imam', 'Sinta']
@@ -70,7 +95,7 @@ export function buildSeed() {
     // waktu masuk ke gedung (absen); registrasi terjadi beberapa menit sebelumnya
     const arrive = new Date(date)
     arrive.setHours(hour, minute, 0, 0)
-    const waiting = status === 'pending' || status === 'approved'
+    const waiting = status === 'approved'
     const registeredAt = waiting
       ? new Date(now.getTime() - (5 + Math.floor(rnd() * 100)) * 60_000)
       : new Date(arrive.getTime() - (5 + Math.floor(rnd() * 55)) * 60_000)
@@ -89,7 +114,7 @@ export function buildSeed() {
       token,
       qr: qrPayload(token),
       createdBy: 'Dewi Lestari',
-      approvedBy: status === 'pending' ? null : 'Rina Kusuma',
+      approvedBy: null,
       checkInAt: null,
       checkOutAt: null,
       checkInMethod: null,
@@ -100,7 +125,6 @@ export function buildSeed() {
       v.checkInMethod = rnd() < 0.62 ? 'QR Code' : 'Face Recognition'
     }
     if (status === 'checked_out') v.checkOutAt = new Date(arrive.getTime() + dur * 60_000).toISOString()
-    if (status === 'rejected') v.rejectReason = pick(rnd, ['Data visitor tidak lengkap', 'Kunjungan tidak sesuai ketentuan', 'Kuota kunjungan hari itu penuh'])
     return v
   }
 
@@ -114,7 +138,7 @@ export function buildSeed() {
     for (let i = 0; i < count; i++) {
       const hour = Number(weighted(rnd, Object.keys(HOUR_WEIGHTS), Object.values(HOUR_WEIGHTS)))
       const minute = Math.floor(rnd() * 12) * 5
-      const st = rnd() < 0.05 ? 'rejected' : 'checked_out'
+      const st = 'checked_out'
       visitors.push(make(d, hour, minute, st))
     }
   }
@@ -133,10 +157,11 @@ export function buildSeed() {
   visitors.push(t(-40, 'checked_in'))
   visitors.push(t(0, 'approved'))
   visitors.push(t(0, 'approved'))
-  visitors.push(t(0, 'pending'))
-  visitors.push(t(0, 'pending'))
+  visitors.push(t(0, 'approved'))
+  visitors.push(t(0, 'approved'))
 
-  return visitors.sort((a, b) => new Date(b.checkInAt ?? b.registeredAt) - new Date(a.checkInAt ?? a.registeredAt))
+  // visitor yang sudah check-out kembali berstatus Disetujui (waktu kunjungan terakhir tetap tersimpan)
+  return visitors.map((v) => (v.status === 'checked_out' ? { ...v, status: 'approved' } : v)).sort((a, b) => new Date(b.checkInAt ?? b.registeredAt) - new Date(a.checkInAt ?? a.registeredAt))
 }
 
 export function buildSeedAudit(visitors) {
@@ -146,10 +171,6 @@ export function buildSeedAudit(visitors) {
   const recent = visitors.slice(0, 40)
   recent.forEach((v) => {
     push(v.registeredAt, v.createdBy, 'Resepsionis', 'Registrasi visitor', `${v.name} (${v.company})`, '10.10.1.21')
-    if (v.approvedBy && v.status !== 'pending') {
-      const at = new Date(new Date(v.registeredAt).getTime() + 12 * 60_000).toISOString()
-      push(at, v.approvedBy, 'Admin', v.status === 'rejected' ? 'Tolak visitor' : 'Setujui visitor', `${v.id} · ${v.name}`, '10.10.1.5')
-    }
     if (v.checkInAt) push(v.checkInAt, 'Gate Utama (Lobby)', 'Gate Visitor', `Check-in via ${v.checkInMethod}`, `${v.id} · ${v.name}`, '10.10.2.10')
     if (v.checkOutAt) push(v.checkOutAt, 'Gate Utama (Lobby)', 'Gate Visitor', 'Check-out', `${v.id} · ${v.name}`, '10.10.2.10')
   })

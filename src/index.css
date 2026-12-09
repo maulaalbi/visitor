@@ -19,29 +19,29 @@
   --font-sans: "Geist", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, Consolas, monospace;
 
-  /* Brand One Code */
-  --color-blue: #2e55a3;
-  --color-blue-bright: #3d83f6;
-  --color-violet: #6a3fa0;
-  --color-magenta: #ed1294;
-  --color-pink: #ff4dc2;
+  /* Brand JIEP Ecogreen */
+  --color-blue: #00873f;
+  --color-blue-bright: #00a74f;
+  --color-violet: #c25e00;
+  --color-magenta: #f58319;
+  --color-pink: #ffb066;
 
   /* Ink (teks) */
-  --color-ink: #152349;
-  --color-ink-2: #344258;
-  --color-ink-3: #60708f;
-  --color-ink-4: #9aa8bf;
+  --color-ink: #14291f;
+  --color-ink-2: #2f4238;
+  --color-ink-3: #5a6e63;
+  --color-ink-4: #9aaba1;
 
   /* Surface */
-  --color-soft: #f8fafc;
-  --color-tint: #f3f6fc;
-  --color-lavender: #fbf9ff;
-  --color-line: #e1e8f6;
-  --color-line-2: #d9e1ef;
+  --color-soft: #f7faf8;
+  --color-tint: #f0f7f2;
+  --color-lavender: #fffaf5;
+  --color-line: #e1ece5;
+  --color-line-2: #d8e5dc;
 
   /* Gelap */
-  --color-navy: #151c2f;
-  --color-navy-2: #101827;
+  --color-navy: #0f2a1d;
+  --color-navy-2: #0a1d14;
 
   /* Status (selalu dipasangkan dengan ikon + label) */
   --color-ok: #0a8f4f;
@@ -52,13 +52,13 @@
   --radius-lg: 0.5rem;
   --radius-xl: 0.75rem;
 
-  --shadow-card: 0 12px 28px rgba(24, 44, 90, 0.05);
-  --shadow-pop: 0 22px 46px rgba(24, 44, 90, 0.12);
-  --shadow-glow: 0 0 24px rgba(237, 18, 148, 0.48), 0 0 52px rgba(46, 85, 163, 0.34);
+  --shadow-card: 0 12px 28px rgba(20, 41, 31, 0.05);
+  --shadow-pop: 0 22px 46px rgba(20, 41, 31, 0.12);
+  --shadow-glow: 0 0 24px rgba(245, 131, 25, 0.48), 0 0 52px rgba(0, 135, 63, 0.34);
 }
 
 :root {
-  --brand-gradient: linear-gradient(100deg, #ed1294 0%, #6a3fa0 46%, #2e55a3 100%);
+  --brand-gradient: linear-gradient(100deg, #f58319 0%, #00a74f 100%);
 }
 
 html {
@@ -74,7 +74,7 @@ body {
 }
 
 ::selection {
-  background: color-mix(in srgb, #ed1294 26%, white);
+  background: color-mix(in srgb, #f58319 26%, white);
 }
 
 .bg-brand-gradient {
@@ -90,16 +90,16 @@ body {
 
 .dark-hex-bg {
   background:
-    radial-gradient(circle at 18% 18%, rgba(61, 131, 246, 0.09), transparent 26%),
-    radial-gradient(circle at 78% 22%, rgba(237, 18, 148, 0.08), transparent 24%),
-    linear-gradient(135deg, #151c2f, #101827);
+    radial-gradient(circle at 18% 18%, rgba(0, 167, 79, 0.09), transparent 26%),
+    radial-gradient(circle at 78% 22%, rgba(245, 131, 25, 0.08), transparent 24%),
+    linear-gradient(135deg, #0f2a1d, #0a1d14);
 }
 
 .hero-bg {
   background:
-    radial-gradient(circle at 12% 10%, rgba(237, 18, 148, 0.10), transparent 32%),
-    radial-gradient(circle at 88% 6%, rgba(46, 85, 163, 0.14), transparent 34%),
-    #fbf9ff;
+    radial-gradient(circle at 12% 10%, rgba(245, 131, 25, 0.10), transparent 32%),
+    radial-gradient(circle at 88% 6%, rgba(0, 135, 63, 0.14), transparent 34%),
+    #fffaf5;
 }
 
 :focus-visible {
@@ -120,7 +120,7 @@ body {
   width: 100%;
   transform: scaleX(0);
   transform-origin: left;
-  background: linear-gradient(90deg, #ed1294, #2e55a3);
+  background: linear-gradient(90deg, #f58319, #00873f);
   transition: transform 0.3s;
 }
 .link-underline:hover::after {
@@ -139,8 +139,8 @@ body {
   right: 4%;
   height: 3px;
   border-radius: 9999px;
-  background: linear-gradient(90deg, transparent, #ff4dc2, #3d83f6, transparent);
-  box-shadow: 0 0 18px rgba(237, 18, 148, 0.7);
+  background: linear-gradient(90deg, transparent, #ffb066, #00a74f, transparent);
+  box-shadow: 0 0 18px rgba(245, 131, 25, 0.7);
   animation: scan 2.4s ease-in-out infinite;
 }
 

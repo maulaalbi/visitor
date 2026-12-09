@@ -36,12 +36,12 @@ export default function GateLog({ onSelect }) {
       {events.length === 0 ? (
         <EmptyState icon={LogIn} title="Belum ada aktivitas gate hari ini" text="Check-in dan check-out dari layar Gate akan muncul di sini." />
       ) : (
-        <ul className="max-h-[360px] divide-y divide-[#eef2fb] overflow-y-auto">
+        <ul className="max-h-[360px] divide-y divide-[#e9f1ec] overflow-y-auto">
           {events.map((e) => {
             const isIn = e.type === 'in'
             return (
               <li key={`${e.type}-${e.v.id}`}>
-                <button onClick={() => onSelect?.(e.v.id)} className="flex w-full cursor-pointer items-center gap-3 px-5 py-3 text-left transition hover:bg-[#f7f9fd]">
+                <button onClick={() => onSelect?.(e.v.id)} className="flex w-full cursor-pointer items-center gap-3 px-5 py-3 text-left transition hover:bg-[#f4f9f6]">
                   <Avatar name={e.v.name} photo={e.v.photo} size={38} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-ink">{e.v.name}</span>

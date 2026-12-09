@@ -4,7 +4,7 @@ import { Table2, BarChart3 } from 'lucide-react'
 import { Card, CardHeader } from './ui'
 
 // Warna data-viz: satu hue (biru brand) untuk satu seri, abu untuk chrome.
-const C = { series: '#2e55a3', hi: '#3d83f6', grid: '#e1e8f6', axis: '#c3cbdb', ink: '#60708f' }
+const C = { series: '#00873f', hi: '#00a74f', grid: '#e1ece5', axis: '#c5d3ca', ink: '#5a6e63' }
 
 function Tip({ active, payload, label, unit }) {
   if (!active || !payload?.length) return null
@@ -29,7 +29,7 @@ export function BarSimple({ data, unit = 'visitor', height = 260, highlightMax }
         <CartesianGrid stroke={C.grid} vertical={false} />
         <XAxis dataKey="label" {...axisProps} interval="preserveStartEnd" />
         <YAxis {...axisProps} axisLine={false} allowDecimals={false} />
-        <Tooltip content={<Tip unit={unit} />} cursor={{ fill: 'rgba(46,85,163,0.06)' }} />
+        <Tooltip content={<Tip unit={unit} />} cursor={{ fill: 'rgba(0,135,63,0.06)' }} />
         <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={28}>
           {data.map((d, i) => (
             <Cell key={i} fill={highlightMax && d.value === max ? C.hi : C.series} />
@@ -62,7 +62,7 @@ export function HBarSimple({ data, unit = 'visitor', height }) {
         <CartesianGrid stroke={C.grid} horizontal={false} />
         <XAxis type="number" {...axisProps} allowDecimals={false} axisLine={false} />
         <YAxis type="category" dataKey="label" width={150} {...axisProps} axisLine={{ stroke: C.axis }} />
-        <Tooltip content={<Tip unit={unit} />} cursor={{ fill: 'rgba(46,85,163,0.06)' }} />
+        <Tooltip content={<Tip unit={unit} />} cursor={{ fill: 'rgba(0,135,63,0.06)' }} />
         <Bar dataKey="value" fill={C.series} radius={[0, 4, 4, 0]} maxBarSize={20} />
       </BarChart>
     </ResponsiveContainer>
@@ -94,7 +94,7 @@ export function ChartCard({ title, subtitle, data, unit = 'visitor', labelHeader
                   <th className="py-2 text-right font-semibold">{unit}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#eef2fb]">
+              <tbody className="divide-y divide-[#e9f1ec]">
                 {data.map((d) => (
                   <tr key={d.label}>
                     <td className="py-2 text-ink-2">{d.label}</td>

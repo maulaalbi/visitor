@@ -5,7 +5,7 @@ import CheckoutReasonModal from './CheckoutReasonModal'
 import { useStore } from '../lib/store'
 
 // Jalur bantuan petugas bila QR / pengenalan wajah di gate bermasalah.
-// Disetujui -> Check-in manual; Di dalam gedung -> Check-out manual (wajib alasan).
+// Terdaftar -> Check-in manual; Di dalam gedung -> Check-out manual (wajib alasan).
 export default function ManualActions({ visitor: v, method = 'Manual (resepsionis)' }) {
   const { checkIn, checkOut } = useStore()
   const toast = useToast()

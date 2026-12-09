@@ -19,7 +19,7 @@ export default function VisitorFields({ form, set, errors = {} }) {
       <Field label="Nama lengkap" error={errors.name}><Input value={form.name} onChange={set('name')} placeholder="mis. Budi Santoso" autoComplete="off" /></Field>
       <Field label="Perusahaan / instansi" error={errors.company}><Input value={form.company} onChange={set('company')} placeholder="mis. PT Maju Bersama" /></Field>
       <Field label="No. telepon" error={errors.phone}><Input value={form.phone} onChange={set('phone')} inputMode="tel" placeholder="08xxxxxxxxxx" /></Field>
-      <Field label="Email" error={errors.email} hint="QR code dikirim ke email ini setelah disetujui."><Input type="email" value={form.email} onChange={set('email')} placeholder="nama@perusahaan.com" /></Field>
+      <Field label="Email" error={errors.email} hint="QR code dikirim ke email ini setelah didaftarkan."><Input type="email" value={form.email} onChange={set('email')} placeholder="nama@perusahaan.com" /></Field>
       <Field label="No. identitas (KTP)" error={errors.idNumber} className="sm:col-span-2"><Input value={form.idNumber} onChange={set('idNumber')} inputMode="numeric" placeholder="16 digit NIK" /></Field>
     </>
   )

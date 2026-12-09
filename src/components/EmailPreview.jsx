@@ -2,9 +2,16 @@ import { CalendarClock, MapPin } from 'lucide-react'
 import { LogoMark } from './Logo'
 import { Modal } from './ui'
 import QR from './QR'
-import { fmtDateTime } from '../lib/utils'
+import { roomNames } from '../lib/rooms'
+import { fmtDateTime, fmtTime } from '../lib/utils'
 
 const COPY = {
+  'guest-invite': (i) => ({
+    heading: 'Undangan kunjungan ke JIEP Ecogreen',
+    body: `Halo ${i.name}, Anda diundang berkunjung ke JIEP Ecogreen Industrial Estate. Simpan QR code ini dan tunjukkan kepada petugas saat tiba. Petugas akan mencocokkan QR code dan email Anda sebelum mendaftarkan kunjungan.`,
+    cta: null,
+    qr: true,
+  }),
   'admin-request': (v) => ({
     heading: 'Ada visitor menunggu persetujuan',
     body: `${v.name} dari ${v.company} telah didaftarkan oleh ${v.createdBy} dan menunggu persetujuan. Mohon tinjau dan setujui atau tolak permintaan ini.`,
@@ -12,14 +19,14 @@ const COPY = {
     qr: false,
   }),
   'visitor-qr': (v) => ({
-    heading: 'Kunjungan Anda telah disetujui',
-    body: `Halo ${v.name}, kunjungan Anda ke One Code telah disetujui. Tunjukkan QR code berikut di gate lobby saat tiba.`,
+    heading: 'Pendaftaran kunjungan Anda berhasil',
+    body: `Halo ${v.name}, Anda telah didaftarkan untuk berkunjung ke JIEP Ecogreen. Tunjukkan QR code berikut di gate lobby saat tiba.`,
     cta: null,
     qr: true,
   }),
   'visitor-rejected': (v, e) => ({
     heading: 'Kunjungan belum dapat disetujui',
-    body: `Halo ${v.name}, mohon maaf permintaan kunjungan Anda belum dapat disetujui${e.reason ? `: ${e.reason}` : ''}. Silakan hubungi resepsionis One Code untuk mendaftar ulang.`,
+    body: `Halo ${v.name}, mohon maaf permintaan kunjungan Anda belum dapat disetujui${e.reason ? `: ${e.reason}` : ''}. Silakan hubungi resepsionis JIEP untuk mendaftar ulang.`,
     cta: null,
     qr: false,
   }),
@@ -31,9 +38,21 @@ const COPY = {
   }),
 }
 
-export default function EmailPreview({ mail, visitor, onClose }) {
-  if (!mail || !visitor) return null
-  const c = COPY[mail.kind](visitor, mail)
+const ROOM_COPY = (b) => ({
+  heading: 'Booking ruang meeting dikonfirmasi',
+  body: `Halo ${b.bookerName}, booking "${b.title}" telah dikonfirmasi. Tunjukkan QR code ini di gate ruang meeting. Check-in baru dibuka mulai pukul ${fmtTime(b.startAt)}, tidak bisa lebih awal.`,
+  cta: null,
+  qr: true,
+})
+
+export default function EmailPreview({ mail, visitor, booking, invitation, onClose }) {
+  if (!mail || !(visitor || booking || invitation)) return null
+  const isRoom = mail.kind === 'room-booked'
+  const isInv = mail.kind === 'guest-invite'
+  if (isRoom && !booking) return null
+  if (isInv && !invitation) return null
+  const c = isRoom ? ROOM_COPY(booking) : COPY[mail.kind](isInv ? invitation : visitor, mail)
+  const qr = isRoom ? booking.qr : isInv ? invitation.qr : visitor?.qr
   return (
     <Modal open onClose={onClose} title="Pratinjau Email" wide>
       <div className="mb-4 space-y-1 rounded-lg bg-soft p-3 text-[13px]">
@@ -44,24 +63,38 @@ export default function EmailPreview({ mail, visitor, onClose }) {
       <div className="mx-auto max-w-[520px] overflow-hidden rounded-xl border border-line">
         <div className="bg-brand-gradient flex items-center gap-3 px-6 py-4 text-white">
           <LogoMark size={30} />
-          <span className="font-bold">One Code Visitor</span>
+          <span className="font-bold">JIEP Visitor</span>
         </div>
         <div className="space-y-4 bg-white p-6">
           <h3 className="text-xl font-bold tracking-tight text-ink">{c.heading}</h3>
           <p className="text-[15px] leading-6 text-ink-2">{c.body}</p>
           <div className="space-y-2 rounded-lg bg-tint p-4 text-sm">
-            <p className="flex items-center gap-2"><CalendarClock className="size-4 text-blue" aria-hidden /> Terdaftar {fmtDateTime(visitor.registeredAt)}</p>
-            <p className="flex items-center gap-2"><MapPin className="size-4 text-blue" aria-hidden /> Lobby One Code · {visitor.company}</p>
+            {isRoom ? (
+              <>
+                <p className="flex items-center gap-2"><CalendarClock className="size-4 text-blue" aria-hidden /> {fmtDateTime(booking.startAt)} – {fmtTime(booking.endAt)}</p>
+                <p className="flex items-center gap-2"><MapPin className="size-4 text-blue" aria-hidden /> {roomNames(booking.roomIds)}</p>
+              </>
+            ) : isInv ? (
+              <>
+                <p className="flex items-center gap-2"><CalendarClock className="size-4 text-blue" aria-hidden /> Diundang {fmtDateTime(invitation.createdAt)}</p>
+                <p className="flex items-center gap-2"><MapPin className="size-4 text-blue" aria-hidden /> Lobby JIEP Ecogreen · {invitation.email}</p>
+              </>
+            ) : (
+              <>
+                <p className="flex items-center gap-2"><CalendarClock className="size-4 text-blue" aria-hidden /> Terdaftar {fmtDateTime(visitor.registeredAt)}</p>
+                <p className="flex items-center gap-2"><MapPin className="size-4 text-blue" aria-hidden /> Lobby JIEP Ecogreen · {visitor.company}</p>
+              </>
+            )}
           </div>
           {c.qr && (
             <div className="flex flex-col items-center gap-2 py-2">
-              <QR value={visitor.qr} size={180} />
-              <p className="font-mono text-sm font-semibold tracking-widest text-ink">{visitor.qr}</p>
+              <QR value={qr} size={180} />
+              <p className="font-mono text-sm font-semibold tracking-widest text-ink">{qr}</p>
             </div>
           )}
           {c.cta && <span className="inline-flex h-11 items-center rounded-full bg-blue px-6 text-sm font-semibold text-white">{c.cta}</span>}
         </div>
-        <p className="bg-soft px-6 py-3 text-center text-xs text-ink-3">Email otomatis dari One Code Visitor. Mohon tidak membalas email ini.</p>
+        <p className="bg-soft px-6 py-3 text-center text-xs text-ink-3">Email otomatis dari JIEP Visitor. Mohon tidak membalas email ini.</p>
       </div>
       <p className="mt-3 text-center text-xs text-ink-3">Pratinjau demo: pada produksi email dikirim lewat server SMTP.</p>
     </Modal>

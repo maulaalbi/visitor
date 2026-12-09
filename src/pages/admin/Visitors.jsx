@@ -1,95 +1,104 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { FileSpreadsheet, LogIn, LogOut, Pencil, Search, Trash2, UserPlus } from 'lucide-react'
-import { Button, Card, Input, Modal, PageHeader, Select, useToast } from '../../components/ui'
-import VisitorTable from '../../components/VisitorTable'
-import VisitorDetail from '../../components/VisitorDetail'
+import { Eye, FileSpreadsheet, Pencil, Search, Trash2, UserPlus, Users } from 'lucide-react'
+import { Avatar, Button, Card, EmptyState, Input, Modal, PageHeader, useToast } from '../../components/ui'
 import VisitorEditModal from '../../components/VisitorEditModal'
-import CheckoutReasonModal from '../../components/CheckoutReasonModal'
+import VisitorDetail from '../../components/VisitorDetail'
 import Pager, { usePaged } from '../../components/Pager'
 import { useStore } from '../../lib/store'
-import { exportExcel } from '../../lib/export'
-import { STATUS } from '../../lib/utils'
+import { exportProfiles } from '../../lib/export'
+import { fmtDate } from '../../lib/utils'
 
 const iconBtn = 'inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-ink-3 transition hover:bg-tint hover:text-blue'
 
+// Master data profil visitor (Admin dan Resepsionis): hanya tambah, ubah, dan hapus profil.
+// Check-in dan check-out tidak dilakukan dari sini.
 export default function Visitors() {
-  const { state, register, updateVisitor, deleteVisitor, checkIn, checkOut } = useStore()
+  const { state, register, updateVisitor, deleteVisitor } = useStore()
   const toast = useToast()
   const [q, setQ] = useState('')
-  const [status, setStatus] = useState('')
-  const [sel, setSel] = useState(null)
   const [edit, setEdit] = useState(null) // visitor yang diubah, atau 'new' untuk menambah
   const [del, setDel] = useState(null)
-  const [out, setOut] = useState(null)
+  const [view, setView] = useState(null)
+  const { session } = useStore()
+  const canEdit = session.role === 'admin'
 
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase()
-    return state.visitors.filter(
-      (v) =>
-        (!status || v.status === status) &&
-        (!t || [v.name, v.company, v.id, v.phone, v.email].some((x) => x?.toLowerCase().includes(t))),
-    )
-  }, [state.visitors, q, status])
-  const paged = usePaged(rows, 10, `${q}|${status}`)
-  const selected = state.visitors.find((v) => v.id === sel)
-
-  const forceOut = (v) => setOut(v)
+    const list = t ? state.visitors.filter((v) => [v.name, v.company, v.id, v.phone, v.email, v.idNumber].some((x) => x?.toLowerCase().includes(t))) : state.visitors
+    return [...list].sort((a, b) => a.name.localeCompare(b.name, 'id'))
+  }, [state.visitors, q])
+  const paged = usePaged(rows, 10, q)
 
   return (
     <>
       <PageHeader
-        title="Database Visitor"
-        subtitle={`${state.visitors.length} visitor tercatat · tambah, ubah, atau hapus langsung dari sini`}
+        title="Master Visitor"
+        subtitle={`${state.visitors.length} profil visitor${canEdit ? ' · tambah, ubah, atau hapus data profil' : ' · hanya untuk dilihat'}`}
         actions={
           <>
-            <Button variant="outline" icon={FileSpreadsheet} onClick={() => { exportExcel(rows, 'Database Visitor'); toast('File Excel diunduh.') }}>Ekspor hasil filter</Button>
-            <Button icon={UserPlus} onClick={() => setEdit('new')}>Tambah visitor</Button>
+            <Button variant="outline" icon={FileSpreadsheet} onClick={() => { exportProfiles(rows, 'Master Visitor'); toast('File Excel diunduh.') }}>Ekspor</Button>
+            {canEdit && <Button icon={UserPlus} onClick={() => setEdit('new')}>Tambah visitor</Button>}
           </>
         }
       />
       <Card className="mb-4 p-4">
-        <div className="grid gap-3 md:grid-cols-[1fr_240px]">
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-ink-4" aria-hidden />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama, perusahaan, ID, telepon, email…" className="pl-11" aria-label="Cari visitor" />
-          </div>
-          <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter status">
-            <option value="">Semua status</option>
-            {Object.entries(STATUS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
-          </Select>
+        <div className="relative max-w-[520px]">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-ink-4" aria-hidden />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama, perusahaan, ID, telepon, email…" className="pl-11" aria-label="Cari visitor" />
         </div>
       </Card>
       <Card className="overflow-hidden">
-        <VisitorTable
-          showTimes
-          rows={paged.slice}
-          onSelect={(v) => setSel(v.id)}
-          renderAction={(v) => (
-            <>
-              {v.status === 'approved' && (
-                <button className={iconBtn} onClick={() => { checkIn(v.id, 'Manual (admin)'); toast(`${v.name} dicatat check-in (manual).`) }} aria-label={`Check-in ${v.name}`} title="Check-in manual"><LogIn className="size-4" /></button>
-              )}
-              {v.status === 'checked_in' && (
-                <button className={iconBtn} onClick={() => forceOut(v)} aria-label={`Check-out ${v.name}`} title="Check-out manual"><LogOut className="size-4" /></button>
-              )}
-              <button className={iconBtn} onClick={() => setEdit(v)} aria-label={`Ubah ${v.name}`} title="Ubah data"><Pencil className="size-4" /></button>
-              <button className={`${iconBtn} hover:!bg-[#fdecec] hover:!text-bad`} onClick={() => setDel(v)} aria-label={`Hapus ${v.name}`} title="Hapus"><Trash2 className="size-4" /></button>
-            </>
-          )}
-          empty={{ title: 'Tidak ada visitor yang cocok', text: 'Ubah kata kunci atau filter.' }}
-        />
+        {rows.length === 0 ? (
+          <EmptyState icon={Users} title="Tidak ada visitor yang cocok" text="Ubah kata kunci pencarian atau tambah visitor baru." />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-line bg-soft text-xs font-semibold tracking-[0.08em] text-ink-3 uppercase">
+                  <th className="px-5 py-3">Visitor</th>
+                  <th className="px-3 py-3">Kontak</th>
+                  <th className="px-3 py-3">No. identitas</th>
+                  <th className="px-3 py-3">Terdaftar</th>
+                  <th className="px-5 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#e9f1ec]">
+                {paged.slice.map((v) => (
+                  <tr key={v.id} className="group transition-colors hover:bg-[#f4f9f6]">
+                    <td className="px-5 py-3">
+                      <button onClick={() => (canEdit ? setEdit(v) : setView(v.id))} className="flex cursor-pointer items-center gap-3 text-left">
+                        <Avatar name={v.name} photo={v.photo} size={38} />
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold text-ink group-hover:text-blue">{v.name}</span>
+                          <span className="block truncate text-xs text-ink-3">{v.company} · {v.id}</span>
+                        </span>
+                      </button>
+                    </td>
+                    <td className="px-3 py-3"><span className="block text-ink-2">{v.phone}</span><span className="block max-w-[220px] truncate text-xs text-ink-3">{v.email}</span></td>
+                    <td className="px-3 py-3 text-ink-2 tabular-nums">{v.idNumber}</td>
+                    <td className="px-3 py-3 whitespace-nowrap text-ink-2">{fmtDate(v.registeredAt)}</td>
+                    <td className="px-5 py-3">
+                      <div className="flex justify-end gap-1">
+                        {canEdit ? (
+                          <>
+                            <button className={iconBtn} onClick={() => setEdit(v)} aria-label={`Ubah ${v.name}`} title="Ubah profil"><Pencil className="size-4" /></button>
+                            <button className={`${iconBtn} hover:!bg-[#fdecec] hover:!text-bad`} onClick={() => setDel(v)} aria-label={`Hapus ${v.name}`} title="Hapus"><Trash2 className="size-4" /></button>
+                          </>
+                        ) : (
+                          <button className={iconBtn} onClick={() => setView(v.id)} aria-label={`Lihat ${v.name}`} title="Lihat detail"><Eye className="size-4" /></button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
         <Pager {...paged} />
       </Card>
-      <p className="mt-3 text-xs text-ink-3">Visitor baru didaftarkan oleh Resepsionis. <Link to="/admin/approvals" className="font-semibold text-blue hover:underline">Lihat antrean approval</Link></p>
 
-      {selected && (
-        <VisitorDetail visitorId={selected.id} onClose={() => setSel(null)}>
-          {selected.status === 'checked_in' && <Button variant="outline" icon={LogOut} onClick={() => { forceOut(selected); setSel(null) }}>Check-out manual</Button>}
-          <Button variant="outline" icon={Pencil} onClick={() => { setEdit(selected); setSel(null) }}>Ubah data</Button>
-          <Button variant="danger" icon={Trash2} onClick={() => { setDel(selected); setSel(null) }}>Hapus</Button>
-        </VisitorDetail>
-      )}
+      {view && <VisitorDetail visitorId={view} onClose={() => setView(null)} />}
 
       {edit && (
         <VisitorEditModal
@@ -98,17 +107,15 @@ export default function Visitors() {
           onSave={(data) => {
             if (edit === 'new') {
               register(data)
-              toast(data.autoApprove ? `${data.name} ditambahkan dan disetujui. QR code dikirim ke email.` : `${data.name} ditambahkan ke antrean approval.`)
+              toast(`${data.name} ditambahkan ke master visitor.`)
             } else {
               updateVisitor(edit.id, data)
-              toast(`Data ${data.name} diperbarui.`)
+              toast(`Profil ${data.name} diperbarui.`)
             }
             setEdit(null)
           }}
         />
       )}
-
-      <CheckoutReasonModal visitor={out} onClose={() => setOut(null)} onConfirm={(reason) => { checkOut(out.id, reason); toast(`${out.name} dicatat check-out.`, 'info'); setOut(null) }} />
 
       <Modal
         open={!!del}
@@ -117,15 +124,18 @@ export default function Visitors() {
         footer={
           <>
             <Button variant="outline" onClick={() => setDel(null)}>Batal</Button>
-            <Button variant="danger" icon={Trash2} onClick={() => { deleteVisitor(del.id); toast(`${del.name} dihapus dari database.`, 'info'); setDel(null) }}>Ya, hapus</Button>
+            {del?.status !== 'checked_in' && <Button variant="danger" icon={Trash2} onClick={() => { deleteVisitor(del.id); toast(`${del.name} dihapus dari master visitor.`, 'info'); setDel(null) }}>Ya, hapus</Button>}
           </>
         }
       >
         {del && (
-          <p className="text-sm leading-6 text-ink-2">
-            Data <b>{del.name}</b> ({del.company} · {del.id}) beserta email terkaitnya akan dihapus dari database. Tindakan ini tercatat di audit trail dan tidak dapat dibatalkan.
-            {del.status === 'checked_in' && <span className="mt-2 block font-medium text-bad">Visitor ini masih tercatat berada di dalam gedung.</span>}
-          </p>
+          del.status === 'checked_in' ? (
+            <p className="text-sm leading-6 text-bad">{del.name} masih tercatat berada di dalam gedung. Check-out dulu di gate sebelum profilnya dihapus.</p>
+          ) : (
+            <p className="text-sm leading-6 text-ink-2">
+              Profil <b>{del.name}</b> ({del.company} · {del.id}) beserta riwayat kunjungan dan email terkaitnya akan dihapus. Visitor ini juga dilepas dari booking ruang meeting. Tindakan ini tercatat di audit trail dan tidak dapat dibatalkan.
+            </p>
+          )
         )}
       </Modal>
     </>

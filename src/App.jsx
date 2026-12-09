@@ -5,19 +5,24 @@ import AppShell from './layouts/AppShell'
 import Login from './pages/Login'
 import ReceptionHome from './pages/reception/Home'
 import Register from './pages/reception/Register'
-import SearchPage from './pages/reception/Search'
 import Kiosk from './pages/gate/Kiosk'
+import RoomKiosk from './pages/gate/RoomKiosk'
+import RoomsPage from './pages/rooms/Rooms'
+import RoomDayPage from './pages/rooms/RoomDay'
+import RoomPage from './pages/rooms/RoomPage'
 import Dashboard from './pages/admin/Dashboard'
-import Approvals from './pages/admin/Approvals'
 import Visitors from './pages/admin/Visitors'
+import StaffLog from './pages/admin/StaffLog'
+import Invitations from './pages/admin/Invitations'
 import HistoryPage from './pages/admin/History'
 import Analytics from './pages/admin/Analytics'
 import Reports from './pages/admin/Reports'
 import Emails from './pages/admin/Emails'
+import RoomMaster from './pages/admin/RoomMaster'
 import UsersPage from './pages/admin/Users'
 import Audit from './pages/admin/Audit'
 
-const HOME = { admin: '/admin', receptionist: '/reception', gate: '/gate' }
+const HOME = { admin: '/admin', receptionist: '/reception', gate: '/gate', room_gate: '/room-gate' }
 
 // Hanya peran yang sesuai yang boleh membuka sebuah area
 function Guard({ role }) {
@@ -43,7 +48,12 @@ export default function App() {
             <Route path="/reception" element={<AppShell />}>
               <Route index element={<ReceptionHome />} />
               <Route path="register" element={<Register />} />
-              <Route path="search" element={<SearchPage />} />
+              <Route path="invitations" element={<Invitations />} />
+              <Route path="visitors" element={<Visitors />} />
+              <Route path="staff-log" element={<StaffLog />} />
+              <Route path="rooms" element={<RoomsPage />} />
+              <Route path="rooms/day/:date" element={<RoomDayPage />} />
+              <Route path="rooms/room/:roomId" element={<RoomPage />} />
             </Route>
           </Route>
 
@@ -51,12 +61,22 @@ export default function App() {
             <Route path="/gate" element={<Kiosk />} />
           </Route>
 
+          <Route element={<Guard role="room_gate" />}>
+            <Route path="/room-gate" element={<RoomKiosk />} />
+          </Route>
+
           <Route element={<Guard role="admin" />}>
             <Route path="/admin" element={<AppShell />}>
               <Route index element={<Dashboard />} />
-              <Route path="approvals" element={<Approvals />} />
+              <Route path="approvals" element={<Navigate to="/admin" replace />} />
               <Route path="visitors" element={<Visitors />} />
+              <Route path="invitations" element={<Invitations />} />
+              <Route path="rooms" element={<RoomsPage />} />
+              <Route path="rooms/day/:date" element={<RoomDayPage />} />
+              <Route path="rooms/room/:roomId" element={<RoomPage />} />
+              <Route path="room-master" element={<RoomMaster />} />
               <Route path="history" element={<HistoryPage />} />
+              <Route path="staff-log" element={<StaffLog />} />
               <Route path="analytics" element={<Analytics />} />
               <Route path="reports" element={<Reports />} />
               <Route path="emails" element={<Emails />} />

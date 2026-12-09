@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { Building2, CheckCircle2, Clock, Fingerprint, Mail, Phone, XCircle } from 'lucide-react'
 import { Avatar, Modal, StatusBadge } from './ui'
 import QR from './QR'
+import { QRDownload } from './QRTools'
 import EmailPreview from './EmailPreview'
 import { useStore } from '../lib/store'
-import { fmtDateTime, fmtDuration, minutesBetween } from '../lib/utils'
+import { roomById, visitorRoomLog } from '../lib/rooms'
+import { dayKey, fmtDateTime, fmtDuration, fmtTime, minutesBetween } from '../lib/utils'
 
 function Row({ icon: Icon, label, children }) {
   return (
@@ -31,12 +33,14 @@ function Step({ done, bad, title, at, extra }) {
   )
 }
 
-export default function VisitorDetail({ visitorId, onClose, children }) {
+// roomDate (opsional): tampilkan hanya catatan ruang meeting pada tanggal itu
+export default function VisitorDetail({ visitorId, roomDate, onClose, children }) {
   const { state } = useStore()
   const [mail, setMail] = useState(null)
   const v = state.visitors.find((x) => x.id === visitorId)
   if (!v) return null
   const mails = state.emails.filter((e) => e.visitorId === v.id)
+  const roomLog = visitorRoomLog(state.bookings, v.id).filter((e) => !roomDate || dayKey(e.inAt) === roomDate)
   const showQR = v.status === 'approved' || v.status === 'checked_in'
 
   return (
@@ -47,12 +51,13 @@ export default function VisitorDetail({ visitorId, onClose, children }) {
           <div className="min-w-0 flex-1">
             <h3 className="text-xl font-bold tracking-tight text-ink">{v.name}</h3>
             <p className="text-sm text-ink-3">{v.company} · {v.id}</p>
-            <div className="mt-2"><StatusBadge status={v.status} /></div>
+            <div className="mt-2"><StatusBadge status={v.status} visitorId={v.id} /></div>
           </div>
           {showQR && (
             <div className="text-center">
               <QR value={v.qr} size={104} />
               <p className="mt-1 font-mono text-[11px] tracking-wider text-ink-3">{v.qr}</p>
+              <QRDownload value={v.qr} title={v.name} sub={v.company} className="mt-2" />
             </div>
           )}
         </div>
@@ -68,13 +73,12 @@ export default function VisitorDetail({ visitorId, onClose, children }) {
         <h4 className="mt-6 mb-3 text-sm font-semibold text-ink">Linimasa</h4>
         <ol className="space-y-4 border-l-0">
           <Step done title={`Registrasi oleh ${v.createdBy}`} at={v.registeredAt} />
-          {v.status === 'rejected' ? (
-            <Step bad title={`Ditolak oleh ${v.approvedBy}`} at={v.registeredAt} extra={v.rejectReason} />
-          ) : (
-            <Step done={!!v.approvedBy} title={`Disetujui${v.approvedBy ? ` oleh ${v.approvedBy}` : ''}`} at={v.registeredAt} />
-          )}
-          <Step done={!!v.checkInAt} title={`Check-in${v.checkInMethod ? ` via ${v.checkInMethod}` : ''}`} at={v.checkInAt} />
-          <Step done={!!v.checkOutAt} title="Check-out" at={v.checkOutAt} extra={v.checkOutAt ? `durasi ${fmtDuration(minutesBetween(v.checkInAt, v.checkOutAt))}${v.checkOutReason ? ` · manual: ${v.checkOutReason}` : ''}` : undefined} />
+          <Step done={!!v.checkInAt} title={`Check-in gate lobby${v.checkInMethod ? ` via ${v.checkInMethod}` : ''}`} at={v.checkInAt} />
+          {roomLog.flatMap((e, i) => [
+            <Step key={`in${i}`} done title={`Check-in ruang ${roomById(e.roomId)?.name ?? ''} via ${e.method}`} at={e.inAt} extra={e.title} />,
+            e.outAt ? <Step key={`out${i}`} done title={`Check-out ruang ${roomById(e.roomId)?.name ?? ''}`} at={e.outAt} extra={`durasi ${fmtDuration(minutesBetween(e.inAt, e.outAt))}${e.reason ? ` · ${e.reason}` : ''}`} /> : null,
+          ])}
+          <Step done={!!v.checkOutAt} title="Check-out gate lobby" at={v.checkOutAt} extra={v.checkOutAt ? `durasi ${fmtDuration(minutesBetween(v.checkInAt, v.checkOutAt))}${v.checkOutReason ? ` · manual: ${v.checkOutReason}` : ''}` : undefined} />
         </ol>
 
         {mails.length > 0 && (
@@ -82,7 +86,7 @@ export default function VisitorDetail({ visitorId, onClose, children }) {
             <h4 className="mt-6 mb-2 text-sm font-semibold text-ink">Email terkait</h4>
             <div className="space-y-2">
               {mails.map((m) => (
-                <button key={m.id} onClick={() => setMail(m)} className="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2.5 text-left text-sm transition hover:border-blue hover:bg-[#f5f8ff]">
+                <button key={m.id} onClick={() => setMail(m)} className="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2.5 text-left text-sm transition hover:border-blue hover:bg-[#f1f8f3]">
                   <Mail className="size-4 shrink-0 text-blue" aria-hidden />
                   <span className="min-w-0 flex-1 truncate text-ink">{m.subject}</span>
                   <span className="text-xs text-ink-3">Lihat</span>

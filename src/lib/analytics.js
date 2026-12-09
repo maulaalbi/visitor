@@ -1,6 +1,7 @@
 import { dayKey, minutesBetween } from './utils'
 
-export const isVisit = (v) => v.status === 'checked_in' || v.status === 'checked_out'
+export const isVisit = (v) => !!v.checkInAt
+const isDone = (v) => !!v.checkInAt && !!v.checkOutAt && v.status !== 'checked_in'
 
 const SHORT = (d) => d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })
 
@@ -47,7 +48,7 @@ export function durationBuckets(visitors) {
     { label: '> 3 jam', max: Infinity, value: 0 },
   ]
   visitors
-    .filter((v) => v.status === 'checked_out')
+    .filter(isDone)
     .forEach((v) => {
       const m = minutesBetween(v.checkInAt, v.checkOutAt)
       buckets.find((b) => m < b.max).value++
@@ -64,7 +65,7 @@ export function methodSplit(visitors) {
 }
 
 export function overallAvgDuration(visitors) {
-  const done = visitors.filter((v) => v.status === 'checked_out')
+  const done = visitors.filter(isDone)
   if (!done.length) return 0
   return Math.round(done.reduce((s, v) => s + minutesBetween(v.checkInAt, v.checkOutAt), 0) / done.length)
 }

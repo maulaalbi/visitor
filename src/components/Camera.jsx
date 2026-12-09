@@ -49,6 +49,19 @@ export default function Camera({ ref, className, onState, children, facing = 'us
   }, [state, onState])
 
   useImperativeHandle(ref, () => ({
+    // satu frame mentah (tidak dicerminkan) untuk dibaca pemindai QR
+    frame() {
+      const v = videoRef.current
+      if (!v || !v.videoWidth) return null
+      const w = Math.min(640, v.videoWidth)
+      const h = Math.round((v.videoHeight / v.videoWidth) * w)
+      const c = document.createElement('canvas')
+      c.width = w
+      c.height = h
+      const ctx = c.getContext('2d', { willReadFrequently: true })
+      ctx.drawImage(v, 0, 0, w, h)
+      return ctx.getImageData(0, 0, w, h)
+    },
     capture() {
       const v = videoRef.current
       if (!v || !v.videoWidth) return null
@@ -66,7 +79,7 @@ export default function Camera({ ref, className, onState, children, facing = 'us
   }))
 
   return (
-    <div className={cx('relative overflow-hidden rounded-xl bg-[#101827]', className)}>
+    <div className={cx('relative overflow-hidden rounded-xl bg-[#0a1d14]', className)}>
       <video ref={videoRef} playsInline muted className={cx('h-full w-full -scale-x-100 object-cover', state !== 'live' && 'invisible')} />
       {state === 'loading' && <div className="absolute inset-0 flex items-center justify-center text-sm text-white/70">Membuka kamera…</div>}
       {state === 'error' && (

@@ -1,28 +1,30 @@
 import { ChevronRight } from 'lucide-react'
 import { Avatar, EmptyState, StatusBadge } from './ui'
+import RoomVisits from './RoomVisits'
+import GateVisit from './GateVisit'
 import { fmtDate, fmtTime } from '../lib/utils'
 import { Users } from 'lucide-react'
 
-export default function VisitorTable({ rows, onSelect, renderAction, empty, showTimes }) {
+export default function VisitorTable({ rows, onSelect, renderAction, empty, showTimes, hideRegistered, roomFrom, roomTo }) {
   if (!rows.length)
     return <EmptyState icon={Users} title={empty?.title ?? 'Tidak ada data'} text={empty?.text} />
   return (
     <div className="overflow-x-auto">
-      <table className={`w-full text-left text-sm ${showTimes ? 'min-w-[920px]' : 'min-w-[760px]'}`}>
+      <table className={`w-full text-left text-sm ${showTimes ? 'min-w-[960px]' : 'min-w-[760px]'}`}>
         <thead>
           <tr className="border-b border-line bg-soft text-xs font-semibold tracking-[0.08em] text-ink-3 uppercase">
             <th className="px-5 py-3">Visitor</th>
             <th className="px-3 py-3">Kontak</th>
-            <th className="px-3 py-3">Terdaftar</th>
-            {showTimes && <th className="px-3 py-3">Check-in</th>}
-            {showTimes && <th className="px-3 py-3">Check-out</th>}
+            {!hideRegistered && <th className="px-3 py-3">Terdaftar</th>}
+            {showTimes && <th className="px-3 py-3">Gate lobby</th>}
+            {showTimes && <th className="px-3 py-3">Ruang meeting</th>}
             <th className="px-3 py-3">Status</th>
             <th className="px-5 py-3 text-right">Aksi</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#eef2fb]">
+        <tbody className="divide-y divide-[#e9f1ec]">
           {rows.map((v) => (
-            <tr key={v.id} className="group transition-colors hover:bg-[#f7f9fd]">
+            <tr key={v.id} className="group transition-colors hover:bg-[#f4f9f6]">
               <td className="px-5 py-3">
                 <button onClick={() => onSelect?.(v)} className="flex cursor-pointer items-center gap-3 text-left">
                   <Avatar name={v.name} photo={v.photo} size={38} />
@@ -36,18 +38,15 @@ export default function VisitorTable({ rows, onSelect, renderAction, empty, show
                 <span className="block text-ink-2">{v.phone}</span>
                 <span className="block max-w-[200px] truncate text-xs text-ink-3">{v.email}</span>
               </td>
-              <td className="px-3 py-3 whitespace-nowrap">
-                <span className="block text-ink-2">{fmtDate(v.registeredAt)}</span>
-                <span className="block text-xs text-ink-3">{fmtTime(v.registeredAt)} WIB</span>
-              </td>
-              {showTimes && (
+              {!hideRegistered && (
                 <td className="px-3 py-3 whitespace-nowrap">
-                  <span className="block text-ink-2 tabular-nums">{v.checkInAt ? fmtTime(v.checkInAt) : '-'}</span>
-                  {v.checkInMethod && <span className="block text-xs text-ink-3">{v.checkInMethod}</span>}
+                  <span className="block text-ink-2">{fmtDate(v.registeredAt)}</span>
+                  <span className="block text-xs text-ink-3">{fmtTime(v.registeredAt)} WIB</span>
                 </td>
               )}
-              {showTimes && <td className="px-3 py-3 whitespace-nowrap text-ink-2 tabular-nums">{v.checkOutAt ? fmtTime(v.checkOutAt) : '-'}</td>}
-              <td className="px-3 py-3"><StatusBadge status={v.status} /></td>
+              {showTimes && <td className="px-3 py-3"><GateVisit v={v} /></td>}
+              {showTimes && <td className="px-3 py-3"><RoomVisits visitorId={v.id} from={roomFrom} to={roomTo} /></td>}
+              <td className="px-3 py-3"><StatusBadge status={v.status} visitorId={v.id} /></td>
               <td className="px-5 py-3 text-right">
                 <div className="flex items-center justify-end gap-2">
                   {renderAction?.(v)}

@@ -5,13 +5,12 @@ import VisitorFields, { BLANK_VISITOR, validateVisitor } from './VisitorFields'
 
 // Form Admin untuk menambah (visitor kosong) atau mengubah visitor.
 // Status dan waktu absen tidak bisa diubah dari sini supaya catatan check-in tetap utuh.
-export default function VisitorEditModal({ visitor, onClose, onSave }) {
+export default function VisitorEditModal({ visitor, onClose, onSave, prefill, title }) {
   const adding = !visitor
   const [form, setForm] = useState(
-    visitor ? { name: visitor.name, company: visitor.company, phone: visitor.phone, email: visitor.email, idNumber: visitor.idNumber } : BLANK_VISITOR,
+    visitor ? { name: visitor.name, company: visitor.company, phone: visitor.phone, email: visitor.email, idNumber: visitor.idNumber } : { ...BLANK_VISITOR, ...prefill },
   )
   const [photo, setPhoto] = useState(visitor?.photo ?? null)
-  const [autoApprove, setAutoApprove] = useState(true)
   const [err, setErr] = useState({})
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
@@ -19,7 +18,7 @@ export default function VisitorEditModal({ visitor, onClose, onSave }) {
     const e = validateVisitor(form)
     setErr(e)
     if (Object.keys(e).length) return
-    onSave({ ...form, name: form.name.trim(), company: form.company.trim(), photo, ...(adding ? { autoApprove } : {}) })
+    onSave({ ...form, name: form.name.trim(), company: form.company.trim(), photo })
   }
 
   return (
@@ -27,7 +26,7 @@ export default function VisitorEditModal({ visitor, onClose, onSave }) {
       open
       onClose={onClose}
       wide
-      title={adding ? 'Tambah visitor' : 'Ubah data visitor'}
+      title={title ?? (adding ? 'Tambah visitor' : 'Ubah data visitor')}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>Batal</Button>
@@ -40,15 +39,7 @@ export default function VisitorEditModal({ visitor, onClose, onSave }) {
           <div className="grid gap-4 sm:grid-cols-2">
             <VisitorFields form={form} set={set} errors={err} />
           </div>
-          {adding ? (
-            <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-soft p-3.5">
-              <input type="checkbox" checked={autoApprove} onChange={(e) => setAutoApprove(e.target.checked)} className="mt-0.5 size-4 accent-[#2e55a3]" />
-              <span className="text-sm">
-                <b className="text-ink">Langsung setujui</b>
-                <span className="block text-ink-3">QR code dikirim ke email visitor. Matikan untuk memasukkannya ke antrean approval.</span>
-              </span>
-            </label>
-          ) : (
+          {adding ? null : (
             <p className="mt-4 text-xs text-ink-3">{visitor.id} · perubahan dicatat di audit trail.</p>
           )}
         </div>

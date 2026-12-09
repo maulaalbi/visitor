@@ -1,83 +1,72 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarCheck, Clock, DoorOpen, LogIn, LogOut, UserPlus, UsersRound } from 'lucide-react'
-import { Button, Card, CardHeader, PageHeader, StatCard, useToast } from '../../components/ui'
+import { CalendarCheck, Clock, DoorOpen, Search, UserPlus, UsersRound } from 'lucide-react'
+import { Button, Card, CardHeader, Input, PageHeader, StatCard } from '../../components/ui'
 import VisitorTable from '../../components/VisitorTable'
 import VisitorDetail from '../../components/VisitorDetail'
-import GateLog from '../../components/GateLog'
-import CheckoutReasonModal from '../../components/CheckoutReasonModal'
 import { useStore } from '../../lib/store'
-import { fmtDay, isToday, visitAt } from '../../lib/utils'
-
-const MANUAL = 'Manual (resepsionis)'
+import { dayKey, fmtDay, visitAt } from '../../lib/utils'
 
 export default function ReceptionHome() {
-  const { state, checkIn, checkOut } = useStore()
-  const toast = useToast()
+  const { state } = useStore()
   const [sel, setSel] = useState(null)
-  const [out, setOut] = useState(null)
+  const todayKey = dayKey(new Date().toISOString())
+  const [date, setDate] = useState(todayKey)
+  const [q, setQ] = useState('')
+  const isNow = date === todayKey
   const byTime = (a, b) => new Date(visitAt(b)) - new Date(visitAt(a))
-  const today = state.visitors.filter((v) => isToday(visitAt(v)))
-  // visitor yang masih aktif tetap tampil walau didaftarkan di hari lain (mis. lupa check-out kemarin)
-  const list = state.visitors
-    .filter((v) => isToday(visitAt(v)) || v.status === 'pending' || v.status === 'approved' || v.status === 'checked_in')
+  const day = state.visitors.filter((v) => dayKey(visitAt(v)) === date)
+  const t = q.trim().toLowerCase()
+  const list = day
+    .filter((v) => !t || [v.name, v.company, v.id, v.phone, v.email].some((x) => x?.toLowerCase().includes(t)))
     .sort(byTime)
+  const today = day
   const count = (s) => list.filter((v) => v.status === s).length
   const selected = state.visitors.find((v) => v.id === sel)
-
-  const doCheckIn = (v) => {
-    checkIn(v.id, MANUAL)
-    toast(`${v.name} dicatat check-in (manual).`)
-  }
 
   return (
     <>
       <PageHeader
-        title="Visitor Hari Ini"
-        subtitle={fmtDay(new Date().toISOString())}
+        title={isNow ? 'Visitor Hari Ini' : 'Riwayat Visitor'}
+        subtitle={fmtDay(`${date}T12:00`)}
         actions={<Link to="/reception/register"><Button icon={UserPlus}>Registrasi Visitor</Button></Link>}
       />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Visitor hari ini" value={today.length} icon={CalendarCheck} accent="blue" />
-        <StatCard label="Menunggu approval" value={count('pending')} icon={Clock} accent="warn" />
-        <StatCard label="Siap check-in" value={count('approved')} icon={DoorOpen} accent="violet" />
+        <StatCard label={isNow ? 'Visitor hari ini' : 'Visitor tanggal ini'} value={today.length} icon={CalendarCheck} accent="blue" />
+        <StatCard label="Belum check-in" value={count('approved')} icon={DoorOpen} accent="violet" />
         <StatCard label="Sedang di gedung" value={count('checked_in')} icon={UsersRound} accent="ok" />
       </div>
 
-      <Card className="mt-6 overflow-hidden">
-        <CardHeader title="Daftar kunjungan" subtitle="Check-in manual untuk visitor yang tidak bisa memakai gate, dan check-out manual bila visitor lupa." />
+      <Card className="mt-6 p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative min-w-0 flex-1 sm:max-w-[460px]">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-ink-4" aria-hidden />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={isNow ? 'Cari visitor hari ini…' : 'Cari visitor pada tanggal ini…'} aria-label="Cari visitor" className="pl-11" />
+          </div>
+          <label className="flex items-center gap-2 text-sm font-medium text-ink-2">
+            Tanggal
+            <Input type="date" value={date} max={todayKey} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Pilih tanggal" className="h-10 w-[160px]" />
+          </label>
+          {!isNow && <Button variant="ghost" size="sm" onClick={() => setDate(todayKey)}>Kembali ke hari ini</Button>}
+        </div>
+      </Card>
+
+      <Card className="mt-4 overflow-hidden">
+        <CardHeader title={isNow ? 'Daftar kunjungan' : 'Riwayat kunjungan'} subtitle={`${list.length} visitor${isNow ? '' : ` pada ${fmtDay(`${date}T12:00`)}`}. Check-in dan check-out dilakukan di gate.`} />
         <VisitorTable
           showTimes
+          hideRegistered
+          roomFrom={date}
+          roomTo={date}
           rows={list}
           onSelect={(v) => setSel(v.id)}
-          renderAction={(v) =>
-            v.status === 'approved' ? (
-              <Button size="sm" icon={LogIn} onClick={() => doCheckIn(v)}>Check-in</Button>
-            ) : v.status === 'checked_in' ? (
-              <Button size="sm" variant="outline" icon={LogOut} onClick={() => setOut(v)}>Check-out</Button>
-            ) : null
-          }
-          empty={{ title: 'Belum ada visitor hari ini', text: 'Daftarkan visitor baru untuk memulai.' }}
+          empty={t ? { title: 'Tidak ditemukan', text: `Tidak ada visitor yang cocok dengan “${q}”.` } : isNow ? { title: 'Belum ada visitor hari ini', text: 'Daftarkan visitor baru untuk memulai.' } : { title: 'Tidak ada kunjungan', text: 'Tidak ada visitor tercatat pada tanggal ini.' }}
         />
       </Card>
-      <div className="mt-6"><GateLog onSelect={setSel} /></div>
 
       {selected && (
-        <VisitorDetail visitorId={selected.id} onClose={() => setSel(null)}>
-          {selected.status === 'approved' && <Button icon={LogIn} onClick={() => { doCheckIn(selected); setSel(null) }}>Check-in manual</Button>}
-          {selected.status === 'checked_in' && <Button variant="outline" icon={LogOut} onClick={() => { setOut(selected); setSel(null) }}>Check-out manual</Button>}
-        </VisitorDetail>
+        <VisitorDetail visitorId={selected.id} roomDate={date} onClose={() => setSel(null)} />
       )}
-
-      <CheckoutReasonModal
-        visitor={out}
-        onClose={() => setOut(null)}
-        onConfirm={(reason) => {
-          checkOut(out.id, reason)
-          toast(`${out.name} dicatat check-out.`, 'info')
-          setOut(null)
-        }}
-      />
     </>
   )
 }

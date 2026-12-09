@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, MonitorSmartphone, ShieldCheck, UserRoundCheck } from 'lucide-react'
+import { ArrowRight, DoorOpen, MonitorSmartphone, ShieldCheck, UserRoundCheck } from 'lucide-react'
 import Logo from '../components/Logo'
 import { useStore } from '../lib/store'
 
@@ -9,7 +9,7 @@ const ROLES = [
     to: '/reception',
     title: 'Resepsionis',
     icon: UserRoundCheck,
-    desc: 'Mendaftarkan visitor, mengambil foto, membuat QR code, dan mengirim permintaan approval ke admin.',
+    desc: 'Mendaftarkan visitor, mengambil foto, dan membuat QR code. Visitor langsung aktif tanpa approval.',
     tag: 'Meja depan',
   },
   {
@@ -19,6 +19,14 @@ const ROLES = [
     icon: MonitorSmartphone,
     desc: 'Layar kiosk untuk check-in mandiri lewat scan QR code atau pengenalan wajah, serta check-out.',
     tag: 'Kiosk lobby',
+  },
+  {
+    role: 'room_gate',
+    to: '/room-gate',
+    title: 'Gate Ruang Meeting',
+    icon: DoorOpen,
+    desc: 'Layar di depan tiap ruang meeting. Pilih ruangnya, lalu check-in baru terbuka saat jam booking tiba.',
+    tag: 'Depan ruangan',
   },
   {
     role: 'admin',
@@ -47,10 +55,10 @@ export default function Login() {
             Setiap tamu tercatat, <span className="text-brand-gradient">aman, dan tanpa antre.</span>
           </h1>
           <p className="fade-up mt-5 max-w-[640px] text-lg leading-7 text-ink-2">
-            Registrasi, approval, check-in dengan QR code dan wajah, hingga laporan dan audit trail dalam satu platform. Pilih peran untuk mencoba alurnya.
+            Registrasi, check-in dengan QR code dan wajah, hingga laporan dan audit trail dalam satu platform. Pilih peran untuk mencoba alurnya.
           </p>
 
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {ROLES.map(({ role, to, title, icon: Icon, desc, tag }, i) => (
               <button
                 key={role}
@@ -62,7 +70,7 @@ export default function Login() {
                 className="group fade-up flex cursor-pointer flex-col rounded-xl border border-line bg-white p-6 text-left shadow-card transition duration-200 hover:-translate-y-1 hover:border-blue hover:shadow-pop"
               >
                 <span className="flex items-center justify-between">
-                  <span className="inline-flex size-12 items-center justify-center rounded-lg bg-[#eaf1fb] text-blue transition group-hover:bg-blue group-hover:text-white">
+                  <span className="inline-flex size-12 items-center justify-center rounded-lg bg-[#e6f4ea] text-blue transition group-hover:bg-blue group-hover:text-white">
                     <Icon className="size-6" aria-hidden />
                   </span>
                   <span className="text-[11px] font-semibold tracking-[0.18em] text-ink-3 uppercase">{tag}</span>
@@ -79,7 +87,7 @@ export default function Login() {
         </main>
 
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-5 text-[13px] text-ink-3">
-          <span>© One Code Solution · One Code Visitor</span>
+          <span>© JIEP Ecogreen Industrial Estate · JIEP Visitor</span>
           <span>Data demo disimpan di browser ini saja.</span>
         </footer>
       </div>

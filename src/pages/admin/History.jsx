@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
+import RoomVisits from '../../components/RoomVisits'
+import GateVisit from '../../components/GateVisit'
 import { Avatar, Badge, Card, Input, PageHeader, Select, StatusBadge } from '../../components/ui'
 import VisitorDetail from '../../components/VisitorDetail'
 import Pager, { usePaged } from '../../components/Pager'
 import { useStore } from '../../lib/store'
-import { fmtDate, fmtDuration, fmtTime, minutesBetween } from '../../lib/utils'
+import { dayKey, fmtDate, fmtDuration, fmtTime, minutesBetween } from '../../lib/utils'
 
 const RANGES = { 7: '7 hari terakhir', 14: '14 hari terakhir', 30: '30 hari terakhir' }
 
@@ -22,6 +24,7 @@ export default function HistoryPage() {
       .filter((v) => !t || [v.name, v.company, v.id].some((x) => x.toLowerCase().includes(t)))
       .sort((a, b) => new Date(b.checkInAt) - new Date(a.checkInAt))
   }, [state.visitors, q, days])
+  const sinceKey = dayKey(new Date(Date.now() - Number(days) * 86400_000).toISOString())
   const paged = usePaged(rows, 12, `${q}|${days}`)
 
   return (
@@ -45,16 +48,16 @@ export default function HistoryPage() {
               <tr className="border-b border-line bg-soft text-xs font-semibold tracking-[0.08em] text-ink-3 uppercase">
                 <th className="px-5 py-3">Visitor</th>
                 <th className="px-3 py-3">Tanggal</th>
-                <th className="px-3 py-3">Masuk</th>
-                <th className="px-3 py-3">Keluar</th>
+                <th className="px-3 py-3">Gate lobby</th>
                 <th className="px-3 py-3">Durasi</th>
+                <th className="px-3 py-3">Ruang meeting</th>
                 <th className="px-3 py-3">Metode</th>
                 <th className="px-5 py-3">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#eef2fb]">
+            <tbody className="divide-y divide-[#e9f1ec]">
               {paged.slice.map((v) => (
-                <tr key={v.id} onClick={() => setSel(v.id)} className="cursor-pointer transition-colors hover:bg-[#f7f9fd]">
+                <tr key={v.id} onClick={() => setSel(v.id)} className="cursor-pointer transition-colors hover:bg-[#f4f9f6]">
                   <td className="px-5 py-3">
                     <span className="flex items-center gap-3">
                       <Avatar name={v.name} photo={v.photo} size={36} />
@@ -65,11 +68,11 @@ export default function HistoryPage() {
                     </span>
                   </td>
                   <td className="px-3 py-3 whitespace-nowrap text-ink-2">{fmtDate(v.checkInAt)}</td>
-                  <td className="px-3 py-3 text-ink-2 tabular-nums">{fmtTime(v.checkInAt)}</td>
-                  <td className="px-3 py-3 text-ink-2 tabular-nums">{v.checkOutAt ? fmtTime(v.checkOutAt) : '-'}</td>
+                  <td className="px-3 py-3"><GateVisit v={v} /></td>
                   <td className="px-3 py-3 text-ink-2">{v.checkOutAt ? fmtDuration(minutesBetween(v.checkInAt, v.checkOutAt)) : '-'}</td>
+                  <td className="px-3 py-3"><RoomVisits visitorId={v.id} from={sinceKey} /></td>
                   <td className="px-3 py-3"><Badge tone={v.checkInMethod === 'QR Code' ? 'info' : 'muted'}>{v.checkInMethod}</Badge></td>
-                  <td className="px-5 py-3"><StatusBadge status={v.status} /></td>
+                  <td className="px-5 py-3"><StatusBadge status={v.status} visitorId={v.id} /></td>
                 </tr>
               ))}
               {paged.total === 0 && (

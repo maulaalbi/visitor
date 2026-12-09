@@ -49,13 +49,14 @@ export const timeAgo = (iso) => {
   return `${Math.round(s / 86400)} hari lalu`
 }
 
+// Visitor yang didaftarkan resepsionis langsung aktif (tanpa approval). Status tersimpan: approved | checked_in.
+// Status tampilan: Terdaftar (belum pernah masuk), Di Lobby, Keluar (sudah check-out gate).
 export const STATUS = {
-  pending: { label: 'Menunggu Approval', tone: 'warn' },
-  approved: { label: 'Disetujui', tone: 'info' },
-  rejected: { label: 'Ditolak', tone: 'bad' },
-  checked_in: { label: 'Di Dalam Gedung', tone: 'ok' },
-  checked_out: { label: 'Selesai', tone: 'muted' },
+  registered: { label: 'Terdaftar', tone: 'info' },
+  checked_in: { label: 'Di Lobby', tone: 'ok' },
+  out: { label: 'Keluar', tone: 'muted' },
 }
+export const visitStatus = (v) => (v.status === 'checked_in' ? 'checked_in' : v.checkOutAt ? 'out' : 'registered')
 
 export const randomToken = (len = 8) => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'

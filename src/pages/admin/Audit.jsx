@@ -5,7 +5,7 @@ import Pager, { usePaged } from '../../components/Pager'
 import { useStore } from '../../lib/store'
 import { fmtDateTime } from '../../lib/utils'
 
-const ROLE_TONE = { Admin: 'info', Resepsionis: 'muted', 'Gate Visitor': 'ok', Sistem: 'warn' }
+const ROLE_TONE = { Admin: 'info', Resepsionis: 'muted', 'Gate Visitor': 'ok', 'Gate Ruang Meeting': 'ok', Karyawan: 'muted', Sistem: 'warn' }
 
 export default function Audit() {
   const { state } = useStore()
@@ -48,9 +48,9 @@ export default function Audit() {
                 <th className="px-5 py-3">IP</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#eef2fb]">
+            <tbody className="divide-y divide-[#e9f1ec]">
               {paged.slice.map((a) => (
-                <tr key={a.id} className="hover:bg-[#f7f9fd]">
+                <tr key={a.id} className="hover:bg-[#f4f9f6]">
                   <td className="px-5 py-2.5 whitespace-nowrap text-ink-2 tabular-nums">{fmtDateTime(a.at)}</td>
                   <td className="px-3 py-2.5">
                     <span className="block font-medium text-ink">{a.user}</span>

@@ -15,7 +15,7 @@ export default function PinPad({ value, onChange, length = 6, disabled }) {
 
   const press = (d) => onChange((v) => (v.length < length ? v + d : v))
   const key =
-    'inline-flex h-16 cursor-pointer items-center justify-center rounded-2xl border border-line-2 bg-white text-2xl font-semibold text-ink shadow-card transition hover:border-blue hover:bg-[#f5f8ff] active:scale-95 disabled:pointer-events-none disabled:opacity-40'
+    'inline-flex h-16 cursor-pointer items-center justify-center rounded-2xl border border-line-2 bg-white text-2xl font-semibold text-ink shadow-card transition hover:border-blue hover:bg-[#f1f8f3] active:scale-95 disabled:pointer-events-none disabled:opacity-40'
 
   return (
     <div className="mx-auto w-full max-w-[320px]">

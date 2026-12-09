@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, Mail, UserPlus } from 'lucide-react'
+import { QRDownload } from '../../components/QRTools'
 import QR from '../../components/QR'
 import EmailPreview from '../../components/EmailPreview'
 import PhotoCapture from '../../components/PhotoCapture'
@@ -31,15 +32,15 @@ export default function Register() {
     const id = `VIS-${String(state.nextVisitorNo).padStart(4, '0')}`
     register({ ...form, photo })
     setDoneId(id)
-    toast('Visitor terdaftar. Email permintaan approval dikirim ke admin.')
+    toast('Visitor terdaftar. QR code dikirim ke email visitor.')
   }
 
   if (doneId) {
     const v = state.visitors.find((x) => x.id === doneId)
-    const m = state.emails.find((e) => e.visitorId === doneId && e.kind === 'admin-request')
+    const m = state.emails.find((e) => e.visitorId === doneId && e.kind === 'visitor-qr')
     return (
       <>
-        <PageHeader title="Registrasi Berhasil" subtitle="Permintaan sudah dikirim ke admin. QR code aktif setelah disetujui." />
+        <PageHeader title="Registrasi Berhasil" subtitle="Visitor langsung aktif. QR code dikirim ke email visitor dan bisa dipakai check-in di gate." />
         <Card className="pop-in mx-auto max-w-[640px] p-6 sm:p-8">
           <div className="flex flex-col items-center text-center">
             <span className="inline-flex size-14 items-center justify-center rounded-full bg-[#e8f7ef] text-ok"><CheckCircle2 className="size-8" aria-hidden /></span>
@@ -49,10 +50,11 @@ export default function Register() {
             <div className="mt-6 rounded-xl border border-dashed border-line-2 p-4 opacity-90">
               <QR value={v.qr} size={170} />
               <p className="mt-2 font-mono text-sm tracking-widest text-ink">{v.qr}</p>
-              <p className="mt-1 text-xs text-ink-3">Status: menunggu approval admin</p>
+              <QRDownload value={v.qr} title={v.name} sub={v.company} className="mt-3" />
+              <p className="mt-2 text-xs text-ink-3">Status: terdaftar, siap check-in di gate</p>
             </div>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
-              {m && <Button variant="outline" icon={Mail} onClick={() => setMail(m)}>Lihat email ke admin</Button>}
+              {m && <Button variant="outline" icon={Mail} onClick={() => setMail(m)}>Lihat email ke visitor</Button>}
               <Button icon={UserPlus} onClick={() => { setForm(BLANK_VISITOR); setPhoto(null); setDoneId(null); setErrors({}) }}>Daftarkan visitor lain</Button>
               <Link to="/reception"><Button variant="ghost">Kembali ke daftar</Button></Link>
             </div>
@@ -65,7 +67,7 @@ export default function Register() {
 
   return (
     <>
-      <PageHeader title="Registrasi Visitor" subtitle="Isi data tamu, ambil foto wajah, lalu kirim permintaan approval ke admin." />
+      <PageHeader title="Registrasi Visitor" subtitle="Isi data tamu, ambil foto wajah, lalu simpan. Visitor langsung aktif dan QR code dikirim ke email." />
       <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <Card>
           <CardHeader title="Data visitor" />

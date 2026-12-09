@@ -1,13 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { AlertCircle, CheckCircle2, Clock, Info, X, XCircle } from 'lucide-react'
-import { cx, initials, STATUS } from '../lib/utils'
+import { cx, initials, STATUS, visitStatus } from '../lib/utils'
+import { useStore } from '../lib/store'
+import { roomById, visitorRoomNow } from '../lib/rooms'
 
 /* ---------- Tombol ---------- */
 const BTN = {
   primary:
-    'bg-blue text-white shadow-[0_14px_30px_rgba(46,85,163,0.2)] hover:-translate-y-0.5 hover:shadow-glow',
-  dark: 'bg-[#141a2d] text-white hover:bg-[#28324d]',
-  outline: 'border border-line-2 bg-white text-ink-2 hover:border-blue hover:text-blue hover:bg-[#f5f8ff]',
+    'bg-blue text-white shadow-[0_14px_30px_rgba(0,135,63,0.2)] hover:-translate-y-0.5 hover:shadow-glow',
+  dark: 'bg-[#123524] text-white hover:bg-[#1d4a33]',
+  outline: 'border border-line-2 bg-white text-ink-2 hover:border-blue hover:text-blue hover:bg-[#f1f8f3]',
   ghost: 'text-ink-2 hover:bg-tint hover:text-blue',
   danger: 'bg-white border border-[#f3c4c4] text-bad hover:bg-[#fff5f5]',
   success: 'bg-ok text-white hover:brightness-110',
@@ -68,8 +70,8 @@ const TONE = {
   ok: 'bg-[#e8f7ef] text-ok',
   warn: 'bg-[#fff6d7] text-[#8a5a00]',
   bad: 'bg-[#fdecec] text-bad',
-  info: 'bg-[#eaf1fb] text-blue',
-  muted: 'bg-[#eef1f6] text-ink-3',
+  info: 'bg-[#e6f4ea] text-blue',
+  muted: 'bg-[#eef2ef] text-ink-3',
 }
 const TONE_ICON = { ok: CheckCircle2, warn: Clock, bad: XCircle, info: Info, muted: CheckCircle2 }
 
@@ -83,8 +85,13 @@ export function Badge({ tone = 'muted', children }) {
   )
 }
 
-export function StatusBadge({ status }) {
-  const s = STATUS[status]
+// visitorId opsional: visitor yang sudah check-in di pintu ruang meeting tampil “Di Ruang …” (bukan hanya di gedung)
+export function StatusBadge({ status, visitorId }) {
+  const { state } = useStore()
+  const v = visitorId ? state.visitors.find((x) => x.id === visitorId) : null
+  const s = STATUS[v ? visitStatus(v) : status === 'approved' ? 'registered' : status]
+  const rid = status === 'checked_in' && visitorId ? visitorRoomNow(state.bookings, visitorId) : null
+  if (rid) return <Badge tone="warn">Di Ruang {roomById(rid)?.name ?? ''}</Badge>
   return <Badge tone={s.tone}>{s.label}</Badge>
 }
 
@@ -101,7 +108,7 @@ export function Field({ label, hint, error, children, className }) {
 }
 
 const inputCls =
-  'h-11 w-full rounded-lg border border-line-2 bg-white px-3.5 text-[15px] text-ink outline-none transition placeholder:text-[#9aa8bf] focus:border-blue focus:ring-4 focus:ring-blue/10'
+  'h-11 w-full rounded-lg border border-line-2 bg-white px-3.5 text-[15px] text-ink outline-none transition placeholder:text-[#9aaba1] focus:border-blue focus:ring-4 focus:ring-blue/10'
 
 export const Input = (props) => <input {...props} className={cx(inputCls, props.className)} />
 export const Select = ({ children, ...props }) => (
@@ -114,7 +121,7 @@ export const Textarea = (props) => (
 )
 
 /* ---------- Avatar ---------- */
-const AV = ['#2e55a3', '#6a3fa0', '#ed1294', '#3d83f6', '#0a8f4f', '#b7791f']
+const AV = ['#00873f', '#c25e00', '#f58319', '#00a74f', '#0a8f4f', '#b7791f']
 export function Avatar({ name, photo, size = 36, className }) {
   const color = AV[(name?.charCodeAt(0) ?? 0) % AV.length]
   if (photo)
@@ -144,7 +151,7 @@ export function PageHeader({ title, subtitle, actions }) {
 }
 
 export function StatCard({ label, value, icon: Icon, hint, accent = 'blue' }) {
-  const colors = { blue: 'bg-[#eaf1fb] text-blue', magenta: 'bg-[#fff5fb] text-magenta', violet: 'bg-[#f3eefb] text-violet', ok: 'bg-[#e8f7ef] text-ok', warn: 'bg-[#fff6d7] text-[#8a5a00]' }
+  const colors = { blue: 'bg-[#e6f4ea] text-blue', magenta: 'bg-[#fff3e6] text-magenta', violet: 'bg-[#fff1e0] text-violet', ok: 'bg-[#e8f7ef] text-ok', warn: 'bg-[#fff6d7] text-[#8a5a00]' }
   return (
     <Card hover className="p-5">
       <div className="flex items-start justify-between gap-3">
@@ -191,8 +198,8 @@ export function Modal({ open, onClose, title, children, footer, wide }) {
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="absolute inset-0 bg-[#10192d]/55 backdrop-blur-[2px]" onClick={onClose} />
-      <div className={cx('pop-in relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-pop sm:rounded-xl', wide ? 'max-w-[760px]' : 'max-w-[520px]')}>
+      <div className="absolute inset-0 bg-[#0b2016]/55 backdrop-blur-[2px]" onClick={onClose} />
+      <div className={cx('pop-in relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-pop sm:rounded-xl', wide === 'xl' ? 'max-w-[1120px]' : wide ? 'max-w-[760px]' : 'max-w-[520px]')}>
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 className="text-lg font-semibold text-ink">{title}</h2>
           <button onClick={onClose} className="cursor-pointer rounded-full p-1.5 text-ink-3 transition hover:bg-tint hover:text-ink" aria-label="Tutup">

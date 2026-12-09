@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  BarChart3, Bell, ClipboardCheck, FileText, History, LayoutDashboard, LogOut, Mail, Menu, RotateCcw, ScrollText, Search, UserPlus, Users, UsersRound, X,
+  BarChart3, Bell, Building2, DoorOpen, FileText, History, IdCard, LayoutDashboard, LogOut, Mail, MailPlus, Menu, RotateCcw, ScrollText, Search, UserPlus, Users, UsersRound, X,
 } from 'lucide-react'
 import Logo from '../components/Logo'
 import { Avatar } from '../components/ui'
@@ -12,19 +12,25 @@ import { cx, timeAgo } from '../lib/utils'
 const NAV = {
   admin: [
     { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-    { to: '/admin/approvals', label: 'Approval', icon: ClipboardCheck, badge: 'pending' },
-    { to: '/admin/visitors', label: 'Database Visitor', icon: Users },
+    { to: '/admin/invitations', label: 'Tamu Undangan', icon: MailPlus },
+    { to: '/admin/rooms', label: 'Ruang Meeting', icon: DoorOpen },
     { to: '/admin/history', label: 'Riwayat', icon: History },
+    { to: '/admin/staff-log', label: 'Log Karyawan', icon: IdCard },
     { to: '/admin/analytics', label: 'Analitik', icon: BarChart3 },
     { to: '/admin/reports', label: 'Laporan & Ekspor', icon: FileText },
     { to: '/admin/emails', label: 'Email & Notifikasi', icon: Mail },
-    { to: '/admin/users', label: 'Manajemen User', icon: UsersRound },
     { to: '/admin/audit', label: 'Audit Trail', icon: ScrollText },
+    { to: '/admin/visitors', label: 'Master Visitor', icon: Users, section: 'Master Data' },
+    { to: '/admin/room-master', label: 'Master Ruang', icon: Building2, section: 'Master Data' },
+    { to: '/admin/users', label: 'Pengguna & Karyawan', icon: UsersRound, section: 'Master Data' },
   ],
   receptionist: [
     { to: '/reception', label: 'Visitor Hari Ini', icon: LayoutDashboard, end: true },
     { to: '/reception/register', label: 'Registrasi Visitor', icon: UserPlus },
-    { to: '/reception/search', label: 'Cari Visitor', icon: Search },
+    { to: '/reception/invitations', label: 'Tamu Undangan', icon: MailPlus },
+    { to: '/reception/visitors', label: 'Master Visitor', icon: Users },
+    { to: '/reception/staff-log', label: 'Log Karyawan', icon: IdCard },
+    { to: '/reception/rooms', label: 'Ruang Meeting', icon: DoorOpen },
   ],
 }
 
@@ -54,7 +60,7 @@ function NotificationBell() {
       {open && (
         <div className="pop-in absolute right-0 z-50 mt-2 w-[min(92vw,360px)] overflow-hidden rounded-xl border border-line bg-white shadow-pop">
           <p className="border-b border-line px-4 py-3 text-sm font-semibold text-ink">Notifikasi</p>
-          <div className="max-h-80 divide-y divide-[#eef2fb] overflow-y-auto">
+          <div className="max-h-80 divide-y divide-[#e9f1ec] overflow-y-auto">
             {state.notifications.length === 0 && <p className="px-4 py-8 text-center text-sm text-ink-3">Belum ada notifikasi. Daftarkan atau check-in visitor untuk melihatnya di sini.</p>}
             {state.notifications.slice(0, 12).map((n) => (
               <div key={n.id} className="px-4 py-3">
@@ -75,15 +81,17 @@ export default function AppShell() {
   const loc = useLocation()
   const [open, setOpen] = useState(false)
   const items = NAV[session.role] ?? []
-  const pending = state.visitors.filter((v) => v.status === 'pending').length
 
   useEffect(() => setOpen(false), [loc.pathname])
 
   const links = (
     <nav className="flex flex-col gap-1" aria-label="Menu utama">
-      {items.map(({ to, label, icon: Icon, end, badge }) => (
+      {items.map(({ to, label, icon: Icon, end, badge, section }, i) => (
+        <Fragment key={to}>
+        {section && section !== items[i - 1]?.section && (
+          <p className="mt-4 mb-1 px-3 text-[11px] font-semibold tracking-[0.18em] text-white/45 uppercase">{section}</p>
+        )}
         <NavLink
-          key={to}
           to={to}
           end={end}
           className={({ isActive }) =>
@@ -95,8 +103,8 @@ export default function AppShell() {
         >
           <Icon className="size-[18px] shrink-0" aria-hidden />
           <span className="flex-1">{label}</span>
-          {badge === 'pending' && pending > 0 && <span className="rounded-full bg-magenta px-2 py-0.5 text-xs font-bold text-white">{pending}</span>}
         </NavLink>
+        </Fragment>
       ))}
     </nav>
   )
@@ -125,7 +133,7 @@ export default function AppShell() {
 
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-[#10192d]/55" onClick={() => setOpen(false)} />
+          <div className="absolute inset-0 bg-[#0b2016]/55" onClick={() => setOpen(false)} />
           <div className="relative h-full w-[280px] shadow-pop">{side}</div>
         </div>
       )}
