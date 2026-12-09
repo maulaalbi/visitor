@@ -28,5 +28,5 @@ export const lobbyText = (r) => r.lobby.map(span).join('; ') || '-'
 export const roomsText = (r) => r.rooms.map((e) => `${roomById(e.roomId)?.name ?? e.roomId} ${span(e)}`).join('; ') || '-'
 export const methodsText = (r) => [...new Set(r.lobby.flatMap((e) => [e.method, e.outMethod]).concat(r.rooms.flatMap((e) => [e.method, e.outMethod])).filter(Boolean))].join(', ') || '-'
 
-export const STAFF_HEAD = ['ID Karyawan', 'Nama', 'Divisi', 'Tanggal', 'Lobby (masuk–keluar)', 'Ruang meeting', 'Metode']
+export const STAFF_HEAD = ['ID Karyawan', 'Nama', 'Divisi', 'Tanggal', 'Kantor (masuk–keluar)', 'Ruang meeting', 'Metode']
 export const staffRow = (r, fmtDate) => [r.user.employeeId || r.user.id, r.user.name, r.user.unit || '-', fmtDate(`${r.day}T12:00`), lobbyText(r), roomsText(r), methodsText(r)]

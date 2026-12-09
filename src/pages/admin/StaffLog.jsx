@@ -8,7 +8,7 @@ import { lobbyText, methodsText, roomsText, staffDays } from '../../lib/staff'
 import { staffOpen } from '../../lib/rooms'
 import { dayKey, fmtDate } from '../../lib/utils'
 
-// Log check-in dan check-out karyawan (kartu RFID) di lobby dan ruang meeting, sesuai filter tanggal.
+// Log check-in dan check-out karyawan (kartu RFID) di kantor (gate utama) dan ruang meeting, sesuai filter tanggal.
 export default function StaffLog() {
   const { state } = useStore()
   const toast = useToast()
@@ -28,7 +28,7 @@ export default function StaffLog() {
     <>
       <PageHeader
         title="Log Karyawan"
-        subtitle="Check-in dan check-out karyawan dengan kartu RFID di lobby dan ruang meeting."
+        subtitle="Check-in dan check-out karyawan di gate kantor dan ruang meeting (kartu RFID, QR, atau wajah)."
         actions={
           <>
             <Button variant="outline" icon={FileSpreadsheet} disabled={!rows.length} onClick={() => { exportStaff(rows, 'excel', sub); toast('File Excel diunduh.') }}>Excel</Button>
@@ -38,7 +38,7 @@ export default function StaffLog() {
       />
       <div className="grid grid-cols-3 gap-4">
         <StatCard label="Karyawan tercatat" value={people} icon={UsersRound} accent="blue" />
-        <StatCard label="Sedang di lobby" value={inLobby} icon={UsersRound} accent="ok" />
+        <StatCard label="Sedang di kantor" value={inLobby} icon={UsersRound} accent="ok" />
         <StatCard label="Sedang di ruang meeting" value={inRoom} icon={UsersRound} accent="magenta" />
       </div>
 
@@ -60,12 +60,12 @@ export default function StaffLog() {
           <EmptyState icon={UsersRound} title="Belum ada catatan" text="Tidak ada karyawan yang tap kartu pada rentang tanggal ini." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
+            <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-soft text-xs font-semibold tracking-[0.08em] text-ink-3 uppercase">
                   <th className="px-5 py-3">Karyawan</th>
                   <th className="px-3 py-3">Tanggal</th>
-                  <th className="px-3 py-3">Lobby</th>
+                  <th className="px-3 py-3">Kantor</th>
                   <th className="px-3 py-3">Ruang meeting</th>
                   <th className="px-5 py-3">Metode</th>
                 </tr>
@@ -75,7 +75,7 @@ export default function StaffLog() {
                   <tr key={r.key} className="align-top hover:bg-[#f4f9f6]">
                     <td className="px-5 py-3"><span className="block font-semibold text-ink">{r.user.name}</span><span className="block text-xs text-ink-3">{r.user.employeeId || r.user.id} · {r.user.unit || 'JIEP'}</span></td>
                     <td className="px-3 py-3 whitespace-nowrap text-ink-2">{fmtDate(`${r.day}T12:00`)}</td>
-                    <td className="px-3 py-3 text-ink-2 tabular-nums"><span className="font-medium text-ink">{r.lobby.length ? 'Lobby ' : ''}</span>{lobbyText(r)}</td>
+                    <td className="px-3 py-3 text-ink-2 tabular-nums"><span className="font-medium text-ink">{r.lobby.length ? 'Kantor ' : ''}</span>{lobbyText(r)}</td>
                     <td className="px-3 py-3 text-ink-2 tabular-nums">{roomsText(r)}</td>
                     <td className="px-5 py-3 text-ink-3">{methodsText(r)}</td>
                   </tr>

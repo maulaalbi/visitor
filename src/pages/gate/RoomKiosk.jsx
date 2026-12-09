@@ -484,7 +484,7 @@ export default function RoomKiosk() {
                   <span className="inline-flex size-24 items-center justify-center rounded-3xl bg-tint text-blue"><CreditCard className="size-12" aria-hidden /></span>
                   <h3 className="mt-5 text-2xl font-bold tracking-tight text-ink">Tempelkan kartu karyawan</h3>
                   <p className="mt-2 max-w-[380px] text-ink-2">
-                    Untuk karyawan JIEP. {out ? `Tap untuk keluar dari ruang ${room?.name}.` : `Tap untuk masuk ke ruang ${room?.name}. Harus sudah check-in di lobby dan ada kegiatan yang sedang berjalan.`}
+                    Untuk karyawan JIEP. {out ? `Tap untuk keluar dari ruang ${room?.name}.` : `Tap untuk masuk ke ruang ${room?.name}. Harus sudah check-in di gate utama (kantor) dan ada kegiatan yang sedang berjalan.`}
                   </p>
                   <form onSubmit={(e) => { e.preventDefault(); tapCard(card) }} className="mt-5 flex w-full max-w-[380px] gap-2">
                     <Input autoFocus value={card} onChange={(e) => setCard(e.target.value)} placeholder="Nomor kartu" aria-label="Nomor kartu RFID" className="h-12 min-w-0 flex-1 font-mono tracking-widest" />

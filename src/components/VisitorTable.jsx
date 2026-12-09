@@ -10,12 +10,12 @@ export default function VisitorTable({ rows, onSelect, renderAction, empty, show
     return <EmptyState icon={Users} title={empty?.title ?? 'Tidak ada data'} text={empty?.text} />
   return (
     <div className="overflow-x-auto">
-      <table className={`w-full text-left text-sm ${showTimes ? 'min-w-[960px]' : 'min-w-[760px]'}`}>
+      <table className={`w-full text-left text-sm `}>
         <thead>
           <tr className="border-b border-line bg-soft text-xs font-semibold tracking-[0.08em] text-ink-3 uppercase">
             <th className="px-5 py-3">Visitor</th>
-            <th className="px-3 py-3">Kontak</th>
-            {!hideRegistered && <th className="px-3 py-3">Terdaftar</th>}
+            <th className="max-xl:hidden px-3 py-3">Kontak</th>
+            {!hideRegistered && <th className="max-xl:hidden px-3 py-3">Terdaftar</th>}
             {showTimes && <th className="px-3 py-3">Gate lobby</th>}
             {showTimes && <th className="px-3 py-3">Ruang meeting</th>}
             <th className="px-3 py-3">Status</th>
@@ -34,12 +34,12 @@ export default function VisitorTable({ rows, onSelect, renderAction, empty, show
                   </span>
                 </button>
               </td>
-              <td className="px-3 py-3">
+              <td className="max-xl:hidden px-3 py-3">
                 <span className="block text-ink-2">{v.phone}</span>
                 <span className="block max-w-[200px] truncate text-xs text-ink-3">{v.email}</span>
               </td>
               {!hideRegistered && (
-                <td className="px-3 py-3 whitespace-nowrap">
+                <td className="max-xl:hidden px-3 py-3 whitespace-nowrap">
                   <span className="block text-ink-2">{fmtDate(v.registeredAt)}</span>
                   <span className="block text-xs text-ink-3">{fmtTime(v.registeredAt)} WIB</span>
                 </td>

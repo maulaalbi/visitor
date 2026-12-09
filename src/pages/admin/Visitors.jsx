@@ -52,12 +52,12 @@ export default function Visitors() {
           <EmptyState icon={Users} title="Tidak ada visitor yang cocok" text="Ubah kata kunci pencarian atau tambah visitor baru." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-soft text-xs font-semibold tracking-[0.08em] text-ink-3 uppercase">
                   <th className="px-5 py-3">Visitor</th>
                   <th className="px-3 py-3">Kontak</th>
-                  <th className="px-3 py-3">No. identitas</th>
+                  <th className="max-xl:hidden px-3 py-3">No. identitas</th>
                   <th className="px-3 py-3">Terdaftar</th>
                   <th className="px-5 py-3 text-right">Aksi</th>
                 </tr>
@@ -75,7 +75,7 @@ export default function Visitors() {
                       </button>
                     </td>
                     <td className="px-3 py-3"><span className="block text-ink-2">{v.phone}</span><span className="block max-w-[220px] truncate text-xs text-ink-3">{v.email}</span></td>
-                    <td className="px-3 py-3 text-ink-2 tabular-nums">{v.idNumber}</td>
+                    <td className="max-xl:hidden px-3 py-3 text-ink-2 tabular-nums">{v.idNumber}</td>
                     <td className="px-3 py-3 whitespace-nowrap text-ink-2">{fmtDate(v.registeredAt)}</td>
                     <td className="px-5 py-3">
                       <div className="flex justify-end gap-1">

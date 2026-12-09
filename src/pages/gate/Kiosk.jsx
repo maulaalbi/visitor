@@ -223,11 +223,11 @@ export default function Kiosk() {
     const who = { name: u.name, photo: null, company: `Karyawan · ${u.unit || 'JIEP'}`, id: u.employeeId || u.id }
     const first = u.name.split(' ')[0]
     if (out) {
-      if (!open) return fail('Tidak bisa check-out', `${u.name} belum check-in di lobby.`)
+      if (!open) return fail('Tidak bisa check-out', `${u.name} belum check-in di kantor.`)
       staffLobbyOut(u.id, method)
       setResult({ ok: true, visitor: who, title: `Sampai jumpa, ${first}!`, text: `Check-out karyawan berhasil via ${method}. Hati-hati di jalan.` })
     } else {
-      if (open) return fail('Sudah check-in', `${u.name} sudah tercatat berada di lobby.`)
+      if (open) return fail('Sudah check-in', `${u.name} sudah tercatat berada di kantor.`)
       staffLobbyIn(u.id, method)
       setResult({ ok: true, visitor: who, title: `Selamat datang, ${first}!`, text: `Check-in karyawan berhasil via ${method}. Selamat bekerja.` })
     }
@@ -490,7 +490,7 @@ export default function Kiosk() {
                       <Button size="lg" className="mt-3 w-full" disabled={!staffPick} onClick={() => staffPick && tapCard(staffPick.rfid)}>Simulasikan tap kartu</Button>
                     </>
                   ) : (
-                    <p className="text-sm text-ink-3">{out ? 'Tidak ada karyawan yang sedang di lobby.' : 'Tidak ada karyawan aktif dengan kartu yang belum check-in. Atur nomor kartu di menu Pengguna & Karyawan.'}</p>
+                    <p className="text-sm text-ink-3">{out ? 'Tidak ada karyawan yang sedang di kantor.' : 'Tidak ada karyawan aktif dengan kartu yang belum check-in. Atur nomor kartu di menu Pengguna & Karyawan.'}</p>
                   )}
                 </div>
               </div>

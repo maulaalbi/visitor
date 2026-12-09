@@ -381,7 +381,7 @@ function reducer(state, action) {
       return {
         ...state,
         staffLog: [{ id: uid('SL'), userId, kind: 'lobby', roomId: null, bookingId: null, inAt: nowIso(), outAt: null, method, outMethod: null }, ...state.staffLog],
-        audit: [auditEntry(actor, `Karyawan check-in lobby via ${method}`, `${u.employeeId || u.id} · ${u.name}`), ...state.audit],
+        audit: [auditEntry(actor, `Karyawan check-in kantor via ${method}`, `${u.employeeId || u.id} · ${u.name}`), ...state.audit],
       }
     }
     case 'staff-lobby-out': {
@@ -392,7 +392,7 @@ function reducer(state, action) {
       return {
         ...state,
         staffLog: state.staffLog.map((e) => (e.userId === userId && !e.outAt ? { ...e, outAt: nowIso(), outMethod: e.kind === 'room' && e.outMethod === null ? 'Check-out lobby' : method } : e)),
-        audit: [auditEntry(actor, `Karyawan check-out lobby via ${method}`, `${u.employeeId || u.id} · ${u.name}`), ...state.audit],
+        audit: [auditEntry(actor, `Karyawan check-out kantor via ${method}`, `${u.employeeId || u.id} · ${u.name}`), ...state.audit],
       }
     }
     case 'staff-room-in': {

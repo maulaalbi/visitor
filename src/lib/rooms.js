@@ -125,7 +125,7 @@ export const roomBookingNow = (bookings, roomId, now = Date.now()) =>
 // Karyawan boleh masuk ruang bila: aktif, sudah check-in di lobby, belum di ruang lain, dan ada booking yang sedang berjalan.
 export function canStaffEnterRoom({ user, log, bookings, roomId, now = Date.now() }) {
   if (!user || user.status !== 'active') return { ok: false, reason: 'Kartu ini milik karyawan yang tidak aktif.' }
-  if (!staffOpen(log, user.id, 'lobby')) return { ok: false, gate: true, reason: `${user.name} belum check-in di lobby. Check-in di gate utama dulu.` }
+  if (!staffOpen(log, user.id, 'lobby')) return { ok: false, gate: true, reason: `${user.name} belum check-in di kantor. Check-in di gate utama dulu.` }
   const cur = staffOpen(log, user.id, 'room')
   if (cur) return { ok: false, reason: cur.roomId === roomId ? 'Sudah berada di ruang ini.' : `Masih tercatat di ruang ${roomNames([cur.roomId])}. Tap keluar di ruang itu dulu.` }
   // hanya karyawan yang di-assign ke booking yang sedang berjalan di ruang ini

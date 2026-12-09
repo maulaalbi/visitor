@@ -92,11 +92,11 @@ export default function UsersPage() {
           <EmptyState icon={UserPlus} title="Tidak ada data" text={q ? `Tidak ada yang cocok dengan “${q}”.` : 'Belum ada karyawan pada tab ini.'} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1000px] text-left text-sm">
+            <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-soft text-xs font-semibold tracking-[0.08em] text-ink-3 uppercase">
                   <th className="px-5 py-3">Nama</th>
-                  <th className="px-3 py-3">ID karyawan</th>
+                  <th className="max-xl:hidden px-3 py-3">ID karyawan</th>
                   <th className="px-3 py-3">Divisi / jabatan</th>
                   <th className="px-3 py-3">Hak akses</th>
                   <th className="px-3 py-3">Kartu RFID</th>
@@ -117,7 +117,7 @@ export default function UsersPage() {
                         </span>
                       </span>
                     </td>
-                    <td className="px-3 py-3 text-ink-2 tabular-nums">{u.employeeId || '-'}</td>
+                    <td className="max-xl:hidden px-3 py-3 text-ink-2 tabular-nums">{u.employeeId || '-'}</td>
                     <td className="px-3 py-3"><span className="block text-ink-2">{u.unit || '-'}</span><span className="block text-xs text-ink-3">{u.position || ''}</span></td>
                     <td className="px-3 py-3">
                       <Badge tone={u.role === 'admin' ? 'info' : canLogin(u.role) ? 'muted' : 'ok'}>{ROLE_LABEL[u.role]}</Badge>
@@ -129,7 +129,7 @@ export default function UsersPage() {
                     <td className="px-3 py-3">
                       {(() => {
                         const w = staffWhere(state.staffLog, u.id)
-                        return w ? <Badge tone={w.kind === 'room' ? 'warn' : 'ok'}>{w.kind === 'room' ? `Di Ruang ${roomById(w.roomId)?.name ?? ''}` : 'Di Lobby'}</Badge> : <span className="text-ink-3">Di luar</span>
+                        return w ? <Badge tone={w.kind === 'room' ? 'warn' : 'ok'}>{w.kind === 'room' ? `Di Ruang ${roomById(w.roomId)?.name ?? ''}` : 'Di Kantor'}</Badge> : <span className="text-ink-3">Di luar</span>
                       })()}
                     </td>
                     <td className="px-3 py-3"><Badge tone={u.status === 'active' ? 'ok' : 'bad'}>{u.status === 'active' ? 'Aktif' : 'Nonaktif'}</Badge></td>

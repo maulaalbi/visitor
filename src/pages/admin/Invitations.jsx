@@ -108,7 +108,7 @@ export default function Invitations() {
           <EmptyState icon={MailPlus} title={list.length ? 'Tidak ditemukan' : 'Belum ada tamu undangan'} text={list.length ? 'Ubah kata kunci atau filter.' : isAdmin ? 'Klik Undang Tamu untuk mengirim QR undangan ke email tamu.' : 'Admin menambahkan tamu undangan terlebih dahulu.'} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-sm">
+            <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-soft text-xs font-semibold tracking-[0.08em] text-ink-3 uppercase">
                   <th className="px-5 py-3">Tamu</th>

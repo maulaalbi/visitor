@@ -43,15 +43,15 @@ export default function HistoryPage() {
       </Card>
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-sm">
+          <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-line bg-soft text-xs font-semibold tracking-[0.08em] text-ink-3 uppercase">
                 <th className="px-5 py-3">Visitor</th>
                 <th className="px-3 py-3">Tanggal</th>
                 <th className="px-3 py-3">Gate lobby</th>
-                <th className="px-3 py-3">Durasi</th>
+                <th className="max-xl:hidden px-3 py-3">Durasi</th>
                 <th className="px-3 py-3">Ruang meeting</th>
-                <th className="px-3 py-3">Metode</th>
+                <th className="max-xl:hidden px-3 py-3">Metode</th>
                 <th className="px-5 py-3">Status</th>
               </tr>
             </thead>
@@ -69,9 +69,9 @@ export default function HistoryPage() {
                   </td>
                   <td className="px-3 py-3 whitespace-nowrap text-ink-2">{fmtDate(v.checkInAt)}</td>
                   <td className="px-3 py-3"><GateVisit v={v} /></td>
-                  <td className="px-3 py-3 text-ink-2">{v.checkOutAt ? fmtDuration(minutesBetween(v.checkInAt, v.checkOutAt)) : '-'}</td>
+                  <td className="max-xl:hidden px-3 py-3 text-ink-2">{v.checkOutAt ? fmtDuration(minutesBetween(v.checkInAt, v.checkOutAt)) : '-'}</td>
                   <td className="px-3 py-3"><RoomVisits visitorId={v.id} from={sinceKey} /></td>
-                  <td className="px-3 py-3"><Badge tone={v.checkInMethod === 'QR Code' ? 'info' : 'muted'}>{v.checkInMethod}</Badge></td>
+                  <td className="max-xl:hidden px-3 py-3"><Badge tone={v.checkInMethod === 'QR Code' ? 'info' : 'muted'}>{v.checkInMethod}</Badge></td>
                   <td className="px-5 py-3"><StatusBadge status={v.status} visitorId={v.id} /></td>
                 </tr>
               ))}

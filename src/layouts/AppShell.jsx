@@ -110,11 +110,11 @@ export default function AppShell() {
   )
 
   const side = (
-    <div className="dark-hex-bg flex h-full flex-col gap-6 p-5">
+    <div className="dark-hex-bg flex h-full flex-col gap-4 p-5">
       <Logo light />
-      <p className="-mb-3 text-[11px] font-semibold tracking-[0.18em] text-white/55 uppercase">{ROLE_LABEL[session.role]}</p>
-      {links}
-      <div className="mt-auto space-y-2">
+      <p className="text-[11px] font-semibold tracking-[0.18em] text-white/55 uppercase">{ROLE_LABEL[session.role]}</p>
+      <div className="side-scroll -mx-2 min-h-0 flex-1 overflow-y-auto px-2">{links}</div>
+      <div className="shrink-0 space-y-2">
         <button
           onClick={() => {
             if (confirm('Reset semua data demo ke kondisi awal?')) resetDemo()

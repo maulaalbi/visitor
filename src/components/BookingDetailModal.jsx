@@ -123,7 +123,7 @@ export default function BookingDetailModal({ bookingId, now, onClose }) {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama, jenis, ruang, atau status…" aria-label="Cari kehadiran" className="h-10 w-full rounded-lg border border-line-2 bg-white pr-3 pl-9 text-sm text-ink outline-none focus:border-blue" />
           </div>
           <div className="overflow-x-auto rounded-lg border border-line">
-            <table className="w-full min-w-[520px] text-left text-sm">
+            <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-soft text-xs font-semibold text-ink-3">
                   <th className="px-3 py-2">Nama</th>

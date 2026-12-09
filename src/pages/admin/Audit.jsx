@@ -38,14 +38,14 @@ export default function Audit() {
       </Card>
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-sm">
+          <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-line bg-soft text-xs font-semibold tracking-[0.08em] text-ink-3 uppercase">
                 <th className="px-5 py-3">Waktu</th>
                 <th className="px-3 py-3">Pengguna</th>
                 <th className="px-3 py-3">Aksi</th>
                 <th className="px-3 py-3">Detail</th>
-                <th className="px-5 py-3">IP</th>
+                <th className="max-xl:hidden px-5 py-3">IP</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#e9f1ec]">
@@ -58,7 +58,7 @@ export default function Audit() {
                   </td>
                   <td className="px-3 py-2.5 font-semibold text-ink">{a.action}</td>
                   <td className="px-3 py-2.5 text-ink-2">{a.detail}</td>
-                  <td className="px-5 py-2.5 font-mono text-xs text-ink-3">{a.ip}</td>
+                  <td className="max-xl:hidden px-5 py-2.5 font-mono text-xs text-ink-3">{a.ip}</td>
                 </tr>
               ))}
               {paged.total === 0 && <tr><td colSpan={5} className="px-5 py-12 text-center text-ink-3">Tidak ada catatan yang cocok.</td></tr>}

@@ -59,22 +59,22 @@ export default function Reports() {
           }
         />
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] text-left text-sm">
+          <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-line bg-soft text-xs font-semibold tracking-[0.08em] text-ink-3 uppercase">
-                {['ID', 'Nama', 'Perusahaan', 'Telepon', 'Tanggal', 'Gate lobby', 'Durasi', 'Ruang meeting', 'Status'].map((h) => <th key={h} className="px-3 py-3 first:pl-5 last:pr-5">{h}</th>)}
+                {['ID', 'Nama', 'Perusahaan', 'Telepon', 'Tanggal', 'Gate lobby', 'Durasi', 'Ruang meeting', 'Status'].map((h) => <th key={h} className={`px-3 py-3 first:pl-5 last:pr-5 ${['ID', 'Telepon', 'Durasi'].includes(h) ? 'max-xl:hidden' : ''}`}>{h}</th>)}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#e9f1ec]">
               {paged.slice.map((v) => (
                 <tr key={v.id} className="hover:bg-[#f4f9f6]">
-                  <td className="px-3 py-2.5 pl-5 font-mono text-xs text-ink-3">{v.id}</td>
+                  <td className="max-xl:hidden px-3 py-2.5 pl-5 font-mono text-xs text-ink-3">{v.id}</td>
                   <td className="px-3 py-2.5 font-semibold text-ink">{v.name}</td>
                   <td className="px-3 py-2.5 text-ink-2">{v.company}</td>
-                  <td className="px-3 py-2.5 text-ink-2">{v.phone}</td>
+                  <td className="max-xl:hidden px-3 py-2.5 text-ink-2">{v.phone}</td>
                   <td className="px-3 py-2.5 whitespace-nowrap text-ink-2">{fmtDate(visitAt(v))}</td>
                   <td className="px-3 py-2.5"><GateVisit v={v} /></td>
-                  <td className="px-3 py-2.5 text-ink-2">{v.checkOutAt ? fmtDuration(minutesBetween(v.checkInAt, v.checkOutAt)) : '-'}</td>
+                  <td className="max-xl:hidden px-3 py-2.5 text-ink-2">{v.checkOutAt ? fmtDuration(minutesBetween(v.checkInAt, v.checkOutAt)) : '-'}</td>
                   <td className="px-3 py-2.5"><RoomVisits visitorId={v.id} from={from} to={to} /></td>
                   <td className="px-3 py-2.5 pr-5"><StatusBadge status={v.status} visitorId={v.id} /></td>
                 </tr>

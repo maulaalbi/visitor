@@ -147,9 +147,9 @@ export function exportPdf(rows, title = 'Laporan Visitor', subtitle = '', bookin
   return writePdf({ title, subtitle, head: headOf(bookings), body: rows.map(rowOf(bookings, range)) })
 }
 
-// Log karyawan (lobby dan ruang meeting), template yang sama
+// Log karyawan (kantor dan ruang meeting), template yang sama
 export function exportStaff(rows, kind, subtitle = '') {
-  const head = ['ID Karyawan', 'Nama', 'Divisi', 'Tanggal', 'Lobby (masuk–keluar)', 'Ruang meeting', 'Metode']
+  const head = ['ID Karyawan', 'Nama', 'Divisi', 'Tanggal', 'Kantor (masuk–keluar)', 'Ruang meeting', 'Metode']
   const body = rows.map((r) => [r.user.employeeId || r.user.id, r.user.name, r.user.unit || '-', fmtDate(`${r.day}T12:00`), staffLobbyText(r), staffRoomsText(r), staffMethodsText(r)])
   const title = 'Log Karyawan'
   if (kind === 'pdf') return writePdf({ title, subtitle, head, body })
