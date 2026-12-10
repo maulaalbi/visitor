@@ -74,6 +74,7 @@ export default function Kiosk() {
   const [lockUntil, setLockUntil] = useState(0)
   const [tick, setTick] = useState(0)
   const [manualQ, setManualQ] = useState('')
+  const [demoQ, setDemoQ] = useState('')
   const [reasonFor, setReasonFor] = useState(null)
   const [reasonSel, setReasonSel] = useState(REASONS[0])
   const [reasonNote, setReasonNote] = useState('')
@@ -117,9 +118,13 @@ export default function Kiosk() {
     () => state.users.filter((u) => u.status === 'active' && (out ? staffOpen(state.staffLog, u.id, 'lobby') : !staffOpen(state.staffLog, u.id, 'lobby'))),
     [state.users, state.staffLog, out],
   )
-  const pickedStaff = staffAny.find((u) => u.id === demoId)
-  const demoVisitor = pickedStaff ? null : demoList.find((v) => v.id === demoId) ?? demoList[0] ?? null
-  const demoStaff = pickedStaff ?? (!demoVisitor ? staffAny[0] ?? null : null)
+  // panel demo: pencarian menyaring daftar visitor dan karyawan
+  const dq = demoQ.trim().toLowerCase()
+  const demoVisitors = dq ? demoList.filter((v) => [v.name, v.company, v.id].some((x) => x?.toLowerCase().includes(dq))) : demoList
+  const demoStaffs = dq ? staffAny.filter((u) => [u.name, u.unit, u.position, u.employeeId].some((x) => x?.toLowerCase().includes(dq))) : staffAny
+  const pickedStaff = demoStaffs.find((u) => u.id === demoId)
+  const demoVisitor = pickedStaff ? null : demoVisitors.find((v) => v.id === demoId) ?? demoVisitors[0] ?? null
+  const demoStaff = pickedStaff ?? (!demoVisitor ? demoStaffs[0] ?? null : null)
   const runDemo = (method) => (demoStaff ? staffAction(demoStaff, method) : demoVisitor && finish(demoVisitor, method))
   const manualList = useMemo(() => {
     const t = manualQ.trim().toLowerCase()
@@ -308,19 +313,27 @@ export default function Kiosk() {
       <p className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-magenta uppercase"><Sparkles className="size-3.5" aria-hidden /> Panel demo</p>
       {demoList.length || staffAny.length ? (
         <>
-          <p className="mb-3 text-xs text-ink-3">Pilih orang yang disimulasikan berada di depan kamera (hanya untuk demo):</p>
+          <p className="mb-2 text-xs text-ink-3">Pilih orang yang disimulasikan berada di depan kamera (hanya untuk demo):</p>
+          <div className="relative mb-2">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-4" aria-hidden />
+            <Input value={demoQ} onChange={(e) => setDemoQ(e.target.value)} placeholder="Cari nama atau perusahaan…" aria-label="Cari di panel demo" className="h-10 pl-9" />
+          </div>
+          {demoVisitors.length + demoStaffs.length === 0 ? (
+            <p className="rounded-lg bg-soft p-3 text-sm text-ink-3">Tidak ada yang cocok dengan “{demoQ}”.</p>
+          ) : (
           <Select value={demoStaff?.id ?? demoVisitor?.id ?? ''} onChange={(e) => setDemoId(e.target.value)} disabled={busy}>
-            {demoList.length > 0 && (
-              <optgroup label="Visitor">
-                {demoList.map((v) => <option key={v.id} value={v.id}>{v.name} — {v.company}</option>)}
+            {demoVisitors.length > 0 && (
+              <optgroup label={`Visitor (${demoVisitors.length})`}>
+                {demoVisitors.map((v) => <option key={v.id} value={v.id}>{v.name} — {v.company}</option>)}
               </optgroup>
             )}
-            {staffAny.length > 0 && (
-              <optgroup label="Karyawan">
-                {staffAny.map((u) => <option key={u.id} value={u.id}>{u.name} — {u.unit || 'JIEP'}</option>)}
+            {demoStaffs.length > 0 && (
+              <optgroup label={`Karyawan (${demoStaffs.length})`}>
+                {demoStaffs.map((u) => <option key={u.id} value={u.id}>{u.name} — {u.unit || 'JIEP'}</option>)}
               </optgroup>
             )}
           </Select>
+          )}
           <Button size="lg" className="mt-3 w-full" disabled={(!demoVisitor && !demoStaff) || busy} onClick={onRun}>{busy ? busyLabel : label}</Button>
         </>
       ) : out ? (
