@@ -8,7 +8,7 @@ import BookingModal from '../../components/BookingModal'
 import RoomOccupancy from '../../components/RoomOccupancy'
 import { useStore } from '../../lib/store'
 import { activeRooms, bookingInRoomAt, canCheckIn, effectiveStatus, entryOf, isInside, matchBooking, ROOM_STATUS, roomNames, roomsBase, useNow } from '../../lib/rooms'
-import { dayKey, fmtDate, fmtTime } from '../../lib/utils'
+import { cx, dayKey, fmtDate, fmtTime } from '../../lib/utils'
 
 // Menu Ruang Meeting (Resepsionis dan Admin): dua tampilan saja, Hari ini dan Kalender.
 export default function RoomsPage() {
@@ -22,14 +22,18 @@ export default function RoomsPage() {
   const [month, setMonth] = useState(loc.state?.month ?? todayKey.slice(0, 7))
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
+  // Admin Divisi: tampilkan semua booking atau hanya booking divisinya
+  const division = session.role === 'division_admin'
+  const [scope, setScope] = useState('all') // all | mine
   const [sel, setSel] = useState(null)
 
   const rooms = activeRooms()
   const freeNow = rooms.filter((r) => !bookingInRoomAt(state.bookings, r.id, now)).length
   const rows = useMemo(() => {
     const list = q.trim() ? state.bookings.filter((b) => matchBooking(b, q, state.visitors)) : state.bookings.filter((b) => b.status !== 'cancelled' && dayKey(b.startAt) === todayKey)
-    return [...list].sort((a, b) => (q.trim() ? new Date(b.startAt) - new Date(a.startAt) : new Date(a.startAt) - new Date(b.startAt)))
-  }, [state.bookings, state.visitors, todayKey, q])
+    const scoped = division && scope === 'mine' ? list.filter((b) => b.unit === session.unit) : list
+    return [...scoped].sort((a, b) => (q.trim() ? new Date(b.startAt) - new Date(a.startAt) : new Date(a.startAt) - new Date(b.startAt)))
+  }, [state.bookings, state.visitors, todayKey, q, division, scope, session.unit])
 
   // keterangan singkat tindakan berikutnya untuk tiap booking
   const hint = (b) => {
@@ -76,9 +80,17 @@ export default function RoomsPage() {
       {tab === 'today' && (
         <div className="grid gap-4 md:h-[calc(100dvh-290px)] md:min-h-[420px] md:grid-cols-2">
           <Card className="flex min-h-0 max-h-[460px] flex-col overflow-hidden md:max-h-none">
-            <CardHeader title={q.trim() ? 'Hasil pencarian booking' : 'Booking hari ini'} subtitle={q.trim() ? `${rows.length} booking cocok dengan “${q}” (semua tanggal)` : `${rows.length} booking`} />
+            <CardHeader title={q.trim() ? 'Hasil pencarian booking' : 'Booking hari ini'} subtitle={q.trim() ? `${rows.length} booking cocok dengan “${q}” (semua tanggal)` : `${rows.length} booking${division && scope === 'mine' ? ` divisi ${session.unit}` : ''}`}
+              action={division && (
+                <div role="group" aria-label="Filter booking" className="flex gap-1 rounded-full border border-line bg-white p-1">
+                  {[['all', 'Semua'], ['mine', `Divisi ${session.unit}`]].map(([k, l]) => (
+                    <button key={k} type="button" aria-pressed={scope === k} onClick={() => setScope(k)} className={cx('cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition', scope === k ? 'bg-blue text-white' : 'text-ink-2 hover:text-blue')}>{l}</button>
+                  ))}
+                </div>
+              )}
+            />
             {rows.length === 0 ? (
-              <EmptyState icon={CalendarCheck} title={q.trim() ? 'Tidak ditemukan' : 'Belum ada booking hari ini'} text={q.trim() ? `Tidak ada booking yang cocok dengan “${q}”.` : 'Klik Booking Ruang untuk membuat booking pertama.'} />
+              <EmptyState icon={CalendarCheck} title={q.trim() ? 'Tidak ditemukan' : division && scope === 'mine' ? `Belum ada booking divisi ${session.unit} hari ini` : 'Belum ada booking hari ini'} text={q.trim() ? `Tidak ada booking yang cocok dengan “${q}”.` : 'Klik Booking Ruang untuk membuat booking pertama.'} />
             ) : (
               <ul className="min-h-0 flex-1 divide-y divide-[#e9f1ec] overflow-y-auto">
                 {rows.map((b) => {
