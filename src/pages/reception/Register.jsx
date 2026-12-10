@@ -8,7 +8,7 @@ import PhotoCapture from '../../components/PhotoCapture'
 import VisitorFields, { BLANK_VISITOR, validateVisitor } from '../../components/VisitorFields'
 import { Button, Card, CardHeader, PageHeader, useToast } from '../../components/ui'
 import { useStore } from '../../lib/store'
-import { fmtDateTime } from '../../lib/utils'
+import { fmtDateTime, blacklistMatch } from '../../lib/utils'
 
 export default function Register() {
   const { register, state } = useStore()
@@ -27,6 +27,11 @@ export default function Register() {
     setErrors(e)
     if (Object.keys(e).length) {
       toast('Lengkapi data yang ditandai merah.', 'bad')
+      return
+    }
+    if (blacklistMatch(state.visitors, form)) {
+      setErrors({ idNumber: 'Data ini ada di daftar blacklist. Registrasi tidak dapat dilanjutkan.' })
+      toast('Registrasi ditolak: data ada di daftar blacklist.', 'bad')
       return
     }
     const id = `VIS-${String(state.nextVisitorNo).padStart(4, '0')}`

@@ -157,8 +157,9 @@ export function buildSeed() {
   visitors.push(t(-40, 'checked_in'))
   visitors.push(t(0, 'approved'))
   visitors.push(t(0, 'approved'))
-  visitors.push(t(0, 'approved'))
-  visitors.push(t(0, 'approved'))
+  // contoh penanda untuk demo: stranger (tetap bisa masuk dengan alert) dan blacklist (ditolak di gate)
+  visitors.push({ ...t(0, 'approved'), flag: 'stranger', flagReason: '', flagBy: 'Rina Kusuma', flagAt: now.toISOString() })
+  visitors.push({ ...t(0, 'approved'), flag: 'blacklist', flagReason: '', flagBy: 'Rina Kusuma', flagAt: now.toISOString() })
 
   // visitor yang sudah check-out kembali berstatus Disetujui (waktu kunjungan terakhir tetap tersimpan)
   return visitors.map((v) => (v.status === 'checked_out' ? { ...v, status: 'approved' } : v)).sort((a, b) => new Date(b.checkInAt ?? b.registeredAt) - new Date(a.checkInAt ?? a.registeredAt))

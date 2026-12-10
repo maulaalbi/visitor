@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Check, Search, Users } from 'lucide-react'
-import { Avatar, Input } from './ui'
+import { Avatar, Input, FlagBadge } from './ui'
 import { useStore } from '../lib/store'
 import { cx } from '../lib/utils'
 
@@ -11,7 +11,7 @@ export default function VisitorPicker({ value, onChange, cap }) {
   const full = value.length >= cap
 
   // hanya visitor yang boleh masuk gedung, ditambah yang sudah terpilih
-  const pool = useMemo(() => state.visitors.filter((v) => v.status === 'approved' || v.status === 'checked_in' || value.includes(v.id)), [state.visitors, value])
+  const pool = useMemo(() => state.visitors.filter((v) => (v.flag !== 'blacklist' || value.includes(v.id)) && (v.status === 'approved' || v.status === 'checked_in' || value.includes(v.id))), [state.visitors, value])
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase()
     return t ? pool.filter((v) => [v.name, v.company, v.id].some((x) => x.toLowerCase().includes(t))) : pool
@@ -46,7 +46,7 @@ export default function VisitorPicker({ value, onChange, cap }) {
               >
                 <span className={cx('inline-flex size-5 shrink-0 items-center justify-center rounded-md border', on ? 'border-blue bg-blue text-white' : 'border-line-2 bg-white text-transparent')}><Check className="size-3.5" aria-hidden /></span>
                 <Avatar name={v.name} photo={v.photo} size={32} />
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-ink">{v.name}</span><span className="block truncate text-xs text-ink-3">{v.company}</span></span>
+                <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><span className="truncate text-sm font-semibold text-ink">{v.name}</span><FlagBadge flag={v.flag} /></span><span className="block truncate text-xs text-ink-3">{v.company}</span></span>
               </button>
             </li>
           )

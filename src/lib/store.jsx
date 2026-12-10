@@ -135,7 +135,7 @@ function reducer(state, action) {
     case 'checkin': {
       const { id, method, actor } = action
       const v = state.visitors.find((x) => x.id === id)
-      if (!v || v.status !== 'approved') return state
+      if (!v || v.status !== 'approved' || v.flag === 'blacklist') return state
       const nv = { ...v, status: 'checked_in', checkInAt: nowIso(), checkInMethod: method, checkOutAt: null, checkOutReason: null }
       const mail = email('admin-arrived', ADMIN_MAIL.email, ADMIN_MAIL.name, `${v.name} sudah tiba di lobby`, nv)
       return {
@@ -143,10 +143,33 @@ function reducer(state, action) {
         visitors: state.visitors.map((x) => (x.id === id ? nv : x)),
         emails: [mail, ...state.emails],
         notifications: [
-          { id: uid('N'), at: nowIso(), read: false, tone: 'ok', text: `${v.name} (${v.company}) telah check-in via ${method}`, visitorId: v.id },
+          { id: uid('N'), at: nowIso(), read: false, tone: v.flag === 'stranger' ? 'warn' : 'ok', text: v.flag === 'stranger' ? `PERHATIAN: visitor stranger ${v.name} (${v.company}) check-in via ${method}` : `${v.name} (${v.company}) telah check-in via ${method}`, visitorId: v.id },
           ...state.notifications,
         ],
         audit: [auditEntry(actor, `Check-in via ${method}`, `${v.id} · ${v.name}`), ...state.audit],
+      }
+    }
+    case 'visitor-flag': {
+      const { id, flag, reason, actor } = action
+      const v = state.visitors.find((x) => x.id === id)
+      if (!v) return state
+      const label = flag === 'blacklist' ? 'Blacklist' : 'Stranger'
+      const nv = { ...v, flag: flag || null, flagReason: '', flagBy: flag ? actor.name : null, flagAt: flag ? nowIso() : null }
+      return {
+        ...state,
+        visitors: state.visitors.map((x) => (x.id === id ? nv : x)),
+        notifications: flag ? [{ id: uid('N'), at: nowIso(), read: false, tone: flag === 'blacklist' ? 'bad' : 'warn', text: `${v.name} ditandai ${label}${flag === 'stranger' && reason ? ` · ${reason}` : ''}`, visitorId: v.id }, ...state.notifications] : state.notifications,
+        audit: [auditEntry(actor, flag ? `Tandai visitor ${label}` : 'Hapus tanda visitor', `${v.id} · ${v.name}${reason ? ` — ${reason}` : ''}`), ...state.audit],
+      }
+    }
+    case 'blocked-attempt': {
+      const { id, where, actor } = action
+      const v = state.visitors.find((x) => x.id === id)
+      if (!v) return state
+      return {
+        ...state,
+        notifications: [{ id: uid('N'), at: nowIso(), read: false, tone: 'bad', text: `Akses ditolak: ${v.name} (blacklist) mencoba masuk di ${where}`, visitorId: v.id }, ...state.notifications],
+        audit: [auditEntry(actor, `Akses ditolak (blacklist) di ${where}`, `${v.id} · ${v.name}`), ...state.audit],
       }
     }
     case 'checkout': {
@@ -357,7 +380,7 @@ function reducer(state, action) {
       return {
         ...state,
         bookings: state.bookings.map((x) => (x.id === id ? nb : x)),
-        notifications: [{ id: uid('N'), at: nowIso(), read: false, tone: 'ok', text: `${v.name} masuk ruang ${rn} (${b.title}) via ${method}`, bookingId: b.id }, ...state.notifications],
+        notifications: [{ id: uid('N'), at: nowIso(), read: false, tone: v.flag === 'stranger' ? 'warn' : 'ok', text: `${v.flag === 'stranger' ? 'PERHATIAN: visitor stranger ' : ''}${v.name} masuk ruang ${rn} (${b.title}) via ${method}`, bookingId: b.id }, ...state.notifications],
         audit: [auditEntry(actor, `Visitor check-in ruang ${rn} via ${method}`, `${b.id} · ${v.id} · ${v.name}`), ...state.audit],
       }
     }
@@ -476,6 +499,8 @@ export function StoreProvider({ children }) {
       login,
       logout,
       register: (data) => dispatch({ type: 'register', data, actor: session }),
+      flagVisitor: (id, flag, reason) => dispatch({ type: 'visitor-flag', id, flag, reason, actor: session }),
+      blockedAttempt: (id, where) => dispatch({ type: 'blocked-attempt', id, where, actor: session }),
       invite: (data) => dispatch({ type: 'invite-create', data, actor: session }),
       resendInvite: (id) => dispatch({ type: 'invite-resend', id, actor: session }),
       cancelInvite: (id) => dispatch({ type: 'invite-cancel', id, actor: session }),

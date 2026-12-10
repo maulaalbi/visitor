@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { visitorRoomLog, roomById } from './rooms'
 import { lobbyText as staffLobbyText, roomsText as staffRoomsText, methodsText as staffMethodsText } from './staff'
-import { STATUS, visitStatus, dayKey, fmtDate, fmtDuration, fmtTime, minutesBetween, visitAt } from './utils'
+import { FLAG, STATUS, visitStatus, dayKey, fmtDate, fmtDuration, fmtTime, minutesBetween, visitAt } from './utils'
 
 const HEAD = ['ID', 'Nama', 'Perusahaan', 'Telepon', 'Email', 'Tanggal', 'Check-in', 'Check-out', 'Durasi', 'Metode', 'Status']
 
@@ -69,9 +69,9 @@ export function exportExcel(rows, title = 'Laporan Visitor', bookings, range, su
 export function exportProfiles(rows, title = 'Master Visitor') {
   return writeExcel({
     title,
-    head: ['ID', 'Nama', 'Perusahaan', 'Telepon', 'Email', 'No. Identitas', 'Terdaftar'],
-    body: rows.map((v) => [v.id, v.name, v.company, v.phone, v.email, v.idNumber, fmtDate(v.registeredAt)]),
-    widths: [10, 24, 26, 16, 30, 20, 14],
+    head: ['ID', 'Nama', 'Perusahaan', 'Telepon', 'Email', 'No. Identitas', 'Terdaftar', 'Penanda'],
+    body: rows.map((v) => [v.id, v.name, v.company, v.phone, v.email, v.idNumber, fmtDate(v.registeredAt), FLAG[v.flag]?.label ?? '-']),
+    widths: [10, 24, 26, 16, 30, 20, 14, 12],
   })
 }
 

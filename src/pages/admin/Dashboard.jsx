@@ -4,6 +4,7 @@ import { Activity, ArrowRight, Check, ClipboardCheck, DoorOpen, LogOut, UsersRou
 import { Avatar, Button, Card, CardHeader, EmptyState, PageHeader, StatCard, useToast } from '../../components/ui'
 import { BarSimple, ChartCard, LineSimple } from '../../components/charts'
 import VisitorDetail from '../../components/VisitorDetail'
+import FlagAlerts from '../../components/FlagAlerts'
 import GateLog from '../../components/GateLog'
 import CheckoutReasonModal from '../../components/CheckoutReasonModal'
 import { useStore } from '../../lib/store'
@@ -25,6 +26,8 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader title="Dashboard" subtitle={`Pemantauan langsung · ${fmtDay(new Date().toISOString())}`} />
+
+      <FlagAlerts />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Sedang di gedung" value={inside.length} icon={UsersRound} accent="ok" hint="Visitor yang sudah check-in, belum check-out" />

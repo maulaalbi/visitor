@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Building2, CheckCircle2, Clock, Fingerprint, Mail, Phone, XCircle } from 'lucide-react'
-import { Avatar, Modal, StatusBadge } from './ui'
+import { Avatar, FlagBadge, Modal, StatusBadge } from './ui'
 import QR from './QR'
 import { QRDownload } from './QRTools'
 import EmailPreview from './EmailPreview'
@@ -51,7 +51,7 @@ export default function VisitorDetail({ visitorId, roomDate, onClose, children }
           <div className="min-w-0 flex-1">
             <h3 className="text-xl font-bold tracking-tight text-ink">{v.name}</h3>
             <p className="text-sm text-ink-3">{v.company} · {v.id}</p>
-            <div className="mt-2"><StatusBadge status={v.status} visitorId={v.id} /></div>
+            <div className="mt-2 flex flex-wrap items-center gap-2"><StatusBadge status={v.status} visitorId={v.id} /><FlagBadge flag={v.flag} /></div>
           </div>
           {showQR && (
             <div className="text-center">
@@ -69,6 +69,12 @@ export default function VisitorDetail({ visitorId, roomDate, onClose, children }
           <Row icon={Mail} label="Email">{v.email}</Row>
           <Row icon={Fingerprint} label="No. identitas (KTP)">{v.idNumber}</Row>
         </div>
+
+        {v.flag && (
+          <p role="alert" className={`mt-5 rounded-lg p-3 text-sm ${v.flag === 'blacklist' ? 'bg-[#fdecec] text-bad' : 'bg-[#fff6d7] text-[#8a5a00]'}`}>
+            <b>{v.flag === 'blacklist' ? 'Blacklist' : 'Stranger'}</b>{v.flagBy ? ` · oleh ${v.flagBy}` : ''}
+          </p>
+        )}
 
         <h4 className="mt-6 mb-3 text-sm font-semibold text-ink">Linimasa</h4>
         <ol className="space-y-4 border-l-0">

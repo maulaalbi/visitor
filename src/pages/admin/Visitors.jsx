@@ -1,33 +1,35 @@
 import { useMemo, useState } from 'react'
 import { Eye, FileSpreadsheet, Pencil, Search, Trash2, UserPlus, Users } from 'lucide-react'
-import { Avatar, Button, Card, EmptyState, Input, Modal, PageHeader, useToast } from '../../components/ui'
+import { Avatar, Button, Card, EmptyState, FlagBadge, Input, Modal, PageHeader, useToast } from '../../components/ui'
 import VisitorEditModal from '../../components/VisitorEditModal'
 import VisitorDetail from '../../components/VisitorDetail'
 import Pager, { usePaged } from '../../components/Pager'
 import { useStore } from '../../lib/store'
 import { exportProfiles } from '../../lib/export'
-import { fmtDate } from '../../lib/utils'
+import { cx, fmtDate } from '../../lib/utils'
 
 const iconBtn = 'inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-ink-3 transition hover:bg-tint hover:text-blue'
 
 // Master data profil visitor (Admin dan Resepsionis): hanya tambah, ubah, dan hapus profil.
 // Check-in dan check-out tidak dilakukan dari sini.
 export default function Visitors() {
-  const { state, register, updateVisitor, deleteVisitor } = useStore()
+  const { state, register, updateVisitor, deleteVisitor, flagVisitor } = useStore()
   const toast = useToast()
   const [q, setQ] = useState('')
   const [edit, setEdit] = useState(null) // visitor yang diubah, atau 'new' untuk menambah
   const [del, setDel] = useState(null)
   const [view, setView] = useState(null)
+  const [flt, setFlt] = useState('all') // all | stranger | blacklist
   const { session } = useStore()
   const canEdit = session.role === 'admin'
 
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase()
-    const list = t ? state.visitors.filter((v) => [v.name, v.company, v.id, v.phone, v.email, v.idNumber].some((x) => x?.toLowerCase().includes(t))) : state.visitors
+    const base = flt === 'all' ? state.visitors : state.visitors.filter((v) => v.flag === flt)
+    const list = t ? base.filter((v) => [v.name, v.company, v.id, v.phone, v.email, v.idNumber].some((x) => x?.toLowerCase().includes(t))) : base
     return [...list].sort((a, b) => a.name.localeCompare(b.name, 'id'))
-  }, [state.visitors, q])
-  const paged = usePaged(rows, 10, q)
+  }, [state.visitors, q, flt])
+  const paged = usePaged(rows, 10, `${q}|${flt}`)
 
   return (
     <>
@@ -45,6 +47,11 @@ export default function Visitors() {
         <div className="relative max-w-[520px]">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-ink-4" aria-hidden />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama, perusahaan, ID, telepon, email…" className="pl-11" aria-label="Cari visitor" />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {[['all', 'Semua'], ['stranger', 'Stranger'], ['blacklist', 'Blacklist']].map(([k, l]) => (
+            <button key={k} type="button" aria-pressed={flt === k} onClick={() => setFlt(k)} className={cx('cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-semibold transition', flt === k ? 'border-blue bg-blue text-white' : 'border-line-2 bg-white text-ink-2 hover:border-blue hover:text-blue')}>{l} ({k === 'all' ? state.visitors.length : state.visitors.filter((v) => v.flag === k).length})</button>
+          ))}
         </div>
       </Card>
       <Card className="overflow-hidden">
@@ -69,7 +76,7 @@ export default function Visitors() {
                       <button onClick={() => (canEdit ? setEdit(v) : setView(v.id))} className="flex cursor-pointer items-center gap-3 text-left">
                         <Avatar name={v.name} photo={v.photo} size={38} />
                         <span className="min-w-0">
-                          <span className="block truncate font-semibold text-ink group-hover:text-blue">{v.name}</span>
+                          <span className="flex items-center gap-2"><span className="truncate font-semibold text-ink group-hover:text-blue">{v.name}</span><FlagBadge flag={v.flag} /></span>
                           <span className="block truncate text-xs text-ink-3">{v.company} · {v.id}</span>
                         </span>
                       </button>
@@ -103,14 +110,16 @@ export default function Visitors() {
       {edit && (
         <VisitorEditModal
           visitor={edit === 'new' ? null : edit}
+          canFlag={canEdit}
           onClose={() => setEdit(null)}
-          onSave={(data) => {
+          onSave={(data, fl) => {
             if (edit === 'new') {
               register(data)
               toast(`${data.name} ditambahkan ke master visitor.`)
             } else {
               updateVisitor(edit.id, data)
-              toast(`Profil ${data.name} diperbarui.`)
+              if (fl && (edit.flag ?? '') !== fl.flag) flagVisitor(edit.id, fl.flag, '')
+              toast(fl && (edit.flag ?? '') !== fl.flag ? `Profil ${data.name} diperbarui. ${fl.flag ? `Ditandai ${fl.flag === 'blacklist' ? 'Blacklist' : 'Stranger'}.` : 'Penanda dihapus.'}` : `Profil ${data.name} diperbarui.`)
             }
             setEdit(null)
           }}

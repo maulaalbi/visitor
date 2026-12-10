@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { AlertCircle, CheckCircle2, Clock, Info, X, XCircle } from 'lucide-react'
-import { cx, initials, STATUS, visitStatus } from '../lib/utils'
+import { cx, initials, FLAG, STATUS, visitStatus } from '../lib/utils'
 import { useStore } from '../lib/store'
 import { roomById, visitorRoomNow } from '../lib/rooms'
 
@@ -93,6 +93,28 @@ export function StatusBadge({ status, visitorId }) {
   const rid = status === 'checked_in' && visitorId ? visitorRoomNow(state.bookings, visitorId) : null
   if (rid) return <Badge tone="warn">Di Ruang {roomById(rid)?.name ?? ''}</Badge>
   return <Badge tone={s.tone}>{s.label}</Badge>
+}
+
+export function FlagBadge({ flag }) {
+  const f = FLAG[flag]
+  return f ? <Badge tone={f.tone}>{f.label}</Badge> : null
+}
+
+export function Switch({ checked, onChange, label, tone = 'blue', disabled }) {
+  const on = { blue: 'bg-blue', warn: 'bg-[#e0a400]', bad: 'bg-bad' }[tone]
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cx('relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50', checked ? on : 'bg-line-2')}
+    >
+      <span className={cx('inline-block size-5 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-[22px]' : 'translate-x-0.5')} />
+    </button>
+  )
 }
 
 /* ---------- Form ---------- */

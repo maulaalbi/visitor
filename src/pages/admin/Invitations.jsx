@@ -9,7 +9,7 @@ import { useQrScan } from '../../lib/qrScan'
 import EmailPreview from '../../components/EmailPreview'
 import VisitorEditModal from '../../components/VisitorEditModal'
 import { useStore } from '../../lib/store'
-import { cx, fmtDateTime } from '../../lib/utils'
+import { blacklistMatch, cx, fmtDateTime } from '../../lib/utils'
 
 const ST = {
   invited: { label: 'Diundang', tone: 'info' },
@@ -166,6 +166,7 @@ export default function Invitations() {
         <InviteForm
           onClose={() => setAdding(false)}
           onSave={(d) => {
+            if (blacklistMatch(state.visitors, { email: d.email })) return toast('Email ini ada di daftar blacklist. Undangan tidak dibuat.', 'bad')
             invite(d)
             toast(`Undangan dibuat. QR dikirim ke ${d.email}.`)
             setAdding(false)

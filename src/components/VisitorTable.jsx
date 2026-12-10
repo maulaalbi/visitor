@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react'
-import { Avatar, EmptyState, StatusBadge } from './ui'
+import { Avatar, EmptyState, FlagBadge, StatusBadge } from './ui'
 import RoomVisits from './RoomVisits'
 import GateVisit from './GateVisit'
 import { fmtDate, fmtTime } from '../lib/utils'
@@ -29,7 +29,7 @@ export default function VisitorTable({ rows, onSelect, renderAction, empty, show
                 <button onClick={() => onSelect?.(v)} className="flex cursor-pointer items-center gap-3 text-left">
                   <Avatar name={v.name} photo={v.photo} size={38} />
                   <span className="min-w-0">
-                    <span className="block truncate font-semibold text-ink group-hover:text-blue">{v.name}</span>
+                    <span className="flex items-center gap-2"><span className="truncate font-semibold text-ink group-hover:text-blue">{v.name}</span><FlagBadge flag={v.flag} /></span>
                     <span className="block truncate text-xs text-ink-3">{v.company} · {v.id}</span>
                   </span>
                 </button>

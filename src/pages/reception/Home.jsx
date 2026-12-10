@@ -4,6 +4,7 @@ import { CalendarCheck, Clock, DoorOpen, Search, UserPlus, UsersRound } from 'lu
 import { Button, Card, CardHeader, Input, PageHeader, StatCard } from '../../components/ui'
 import VisitorTable from '../../components/VisitorTable'
 import VisitorDetail from '../../components/VisitorDetail'
+import FlagAlerts from '../../components/FlagAlerts'
 import { useStore } from '../../lib/store'
 import { dayKey, fmtDay, visitAt } from '../../lib/utils'
 
@@ -31,6 +32,7 @@ export default function ReceptionHome() {
         subtitle={fmtDay(`${date}T12:00`)}
         actions={<Link to="/reception/register"><Button icon={UserPlus}>Registrasi Visitor</Button></Link>}
       />
+      <FlagAlerts />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label={isNow ? 'Visitor hari ini' : 'Visitor tanggal ini'} value={today.length} icon={CalendarCheck} accent="blue" />
         <StatCard label="Belum check-in" value={count('approved')} icon={DoorOpen} accent="violet" />

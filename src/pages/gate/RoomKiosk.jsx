@@ -48,6 +48,7 @@ const BackButton = ({ onClick, children = 'Kembali' }) => (
 // Gate ruang meeting: check-in hanya setelah jam mulai booking, check-out hanya untuk ruang yang sedang dipakai.
 export default function RoomKiosk() {
   const { state, session, logout, roomCheckIn, roomCheckOut, roomVisitorIn, roomVisitorOut, staffRoomIn, staffRoomOut, logAudit } = useStore()
+  const { blockedAttempt } = useStore()
   const nav = useNavigate()
   const now = useNow(5000)
   // gate dipasang di depan SATU ruang: ruang dipilih saat setup dan diingat di perangkat ini
@@ -222,9 +223,12 @@ export default function RoomKiosk() {
     const { b, v } = item
     if (v) {
       const g = canVisitorEnter(b, v, Date.now(), roomId)
-      if (!g.ok) return fail(g.early ? 'Belum waktunya masuk' : g.gate ? 'Check-in gate utama dulu' : g.wrongRoom ? 'Bukan ruang ini' : 'Tidak bisa check-in', g.reason, g.early)
+      if (!g.ok) {
+        if (g.blocked) blockedAttempt(v.id, `Gate Ruang ${room.name}`)
+        return fail(g.blocked ? 'Akses ditolak' : g.early ? 'Belum waktunya masuk' : g.gate ? 'Check-in gate utama dulu' : g.wrongRoom ? 'Bukan ruang ini' : 'Tidak bisa check-in', g.reason, g.early)
+      }
       roomVisitorIn(b.id, roomId, v.id, method)
-      setResult({ ok: true, booking: b, name: v.name, title: `Selamat datang, ${v.name.split(' ')[0]}`, text: `Check-in visitor berhasil. Silakan masuk ke ruang ${room.name}.` })
+      setResult({ ok: true, alert: v.flag === 'stranger' ? { reason: v.flagReason } : null, booking: b, name: v.name, title: `Selamat datang, ${v.name.split(' ')[0]}`, text: `Check-in visitor berhasil. Silakan masuk ke ruang ${room.name}.` })
       return setMode('result')
     }
     const g = canCheckIn(b, Date.now(), roomId)
@@ -574,6 +578,12 @@ export default function RoomKiosk() {
             )}
             <h2 className="mt-5 text-[40px] leading-tight font-extrabold tracking-tight text-ink sm:text-5xl">{result.title}</h2>
             <p className="mt-3 text-lg text-ink-2">{result.text}</p>
+            {result.alert && (
+              <div role="alert" className="mt-5 flex w-full items-start gap-3 rounded-xl border border-[#f3d27a] bg-[#fff6d7] p-4 text-left text-[#8a5a00]">
+                <ShieldAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
+                <span><b className="block">PERHATIAN PETUGAS: visitor ditandai STRANGER</b>Periksa identitas dan dampingi visitor selama berada di area.</span>
+              </div>
+            )}
             {result.ok && result.booking && (
               <p className="mt-4 rounded-lg border border-line bg-white px-4 py-2 text-sm text-ink-2 shadow-card">
                 {result.name} · {result.booking.title} · Ruang {room?.name} · {fmtTime(result.booking.startAt)}–{fmtTime(result.booking.endAt)}

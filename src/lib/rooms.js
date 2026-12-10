@@ -61,6 +61,7 @@ export const visitorsInside = (b, roomId) => (b.visitorIds ?? []).filter((id) =>
 
 // Visitor boleh masuk ruang bila: terdaftar di booking, jam booking sudah tiba, dan sudah check-in di gate utama.
 export function canVisitorEnter(b, v, now = Date.now(), roomId) {
+  if (v?.flag === 'blacklist') return { ok: false, blocked: true, reason: `${v.name} terdaftar dalam daftar BLACKLIST sehingga tidak diizinkan masuk. Silakan hubungi petugas keamanan.` }
   if (b.status !== 'booked' && b.status !== 'in_use') return { ok: false, reason: 'Booking ini sudah selesai atau dibatalkan.' }
   if (roomId && !b.roomIds.includes(roomId)) return { ok: false, wrongRoom: true, reason: `Booking ini untuk ${roomNames(b.roomIds)}, bukan ruang ini.` }
   if (!v || !(b.visitorIds ?? []).includes(v.id)) return { ok: false, reason: 'Visitor ini tidak terdaftar di booking ruang ini.' }

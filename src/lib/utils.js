@@ -56,6 +56,16 @@ export const STATUS = {
   checked_in: { label: 'Di Lobby', tone: 'ok' },
   out: { label: 'Keluar', tone: 'muted' },
 }
+// Penanda visitor: stranger tetap boleh masuk tetapi memicu alert; blacklist ditolak di semua gate dan tidak bisa didaftarkan ulang.
+export const FLAG = {
+  stranger: { label: 'Stranger', tone: 'warn' },
+  blacklist: { label: 'Blacklist', tone: 'bad' },
+}
+export const blacklistMatch = (visitors, f) => {
+  const d = (s) => (s ?? '').replace(/\D/g, '')
+  const em = (f.email ?? '').trim().toLowerCase()
+  return visitors.find((v) => v.flag === 'blacklist' && ((d(f.idNumber) && d(v.idNumber) === d(f.idNumber)) || (em && v.email?.toLowerCase() === em))) ?? null
+}
 export const visitStatus = (v) => (v.status === 'checked_in' ? 'checked_in' : v.checkOutAt ? 'out' : 'registered')
 
 export const randomToken = (len = 8) => {
