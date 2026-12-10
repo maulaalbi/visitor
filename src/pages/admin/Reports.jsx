@@ -11,7 +11,7 @@ import { STATUS, visitStatus, dayKey, fmtDate, fmtDuration, fmtTime, minutesBetw
 const iso = (d) => dayKey(d.toISOString())
 
 export default function Reports() {
-  const { state } = useStore()
+  const { state, session } = useStore()
   const toast = useToast()
   const [from, setFrom] = useState(() => iso(new Date(Date.now() - 29 * 86400_000)))
   const [to, setTo] = useState(() => iso(new Date()))
@@ -28,7 +28,7 @@ export default function Reports() {
     [state.visitors, from, to, status],
   )
   const paged = usePaged(rows, 10, `${from}|${to}|${status}`)
-  const sub = `${fmtDate(from)} s.d. ${fmtDate(to)}${status ? ` · ${STATUS[status].label}` : ''}`
+  const sub = `${session?.role === 'division_admin' ? `Divisi ${session.unit} · ` : ''}${fmtDate(from)} s.d. ${fmtDate(to)}${status ? ` · ${STATUS[status].label}` : ''}`
 
   return (
     <>

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from 'react'
+import { buildSeedExtras, mergeAudit } from './seedExtras'
 import { ADMIN_MAIL, buildSeed, buildSeedAudit, buildSeedStaffLog, ROLE_LABEL, SEED_USERS } from './seed'
 import { fmtDate, fmtTime, qrPayload, randomToken } from './utils'
 import { bookingCode, buildSeedBookings, DEFAULT_ROOMS, setRooms, canCheckIn, canStaffEnterRoom, staffOpen, canVisitorEnter, visitorInside, findConflicts, isInside, normalizeBookings, roomNames, seedAssign, totalCapacity } from './rooms'
@@ -11,16 +12,18 @@ const uid = (p) => `${p}${Date.now().toString(36)}${Math.floor(Math.random() * 1
 
 function initialState() {
   const visitors = buildSeed()
+  const bookings = seedAssign(buildSeedBookings(), visitors)
+  const extra = buildSeedExtras(bookings, visitors)
   return {
     visitors,
     users: SEED_USERS,
-    staffLog: buildSeedStaffLog(),
-    audit: buildSeedAudit(visitors),
-    emails: [],
+    staffLog: [...buildSeedStaffLog(), ...extra.staffLog],
+    audit: mergeAudit(buildSeedAudit(visitors), extra.audit),
+    emails: extra.emails,
     invitations: [],
     notifications: [],
     nextVisitorNo: visitors.length + 1,
-    bookings: seedAssign(buildSeedBookings(), visitors),
+    bookings,
     rooms: DEFAULT_ROOMS.map((r) => ({ ...r, active: true })),
   }
 }
@@ -78,7 +81,51 @@ function email(kind, to, toName, subject, visitor, extra = {}) {
   return { id: uid('E'), at: nowIso(), kind, to, toName, subject, visitorId: visitor?.id ?? null, ...extra }
 }
 
+// Admin Divisi hanya boleh membuat, mengubah, dan membatalkan booking divisinya; aksi ubah data lain ditolak.
+const DIVISION_ALLOWED = new Set(['room-book', 'room-update', 'room-cancel', 'notif-read', 'login-log'])
+
+// Data yang terlihat oleh Admin Divisi: visitor di booking divisinya, karyawan divisinya, dan catatannya. Jadwal ruang tetap utuh agar bentrok terdeteksi.
+// Daftar lengkap (allVisitors, allUsers, allStaffLog) dipakai untuk memilih peserta booking dari divisi mana pun.
+function scopeState(state, unit) {
+  const own = state.bookings.filter((b) => b.unit === unit)
+  const vIds = new Set(own.flatMap((b) => b.visitorIds ?? []))
+  const visitors = state.visitors.filter((v) => vIds.has(v.id))
+  const users = state.users.filter((u) => u.unit === unit)
+  const uSet = new Set(users.map((u) => u.id))
+  const vSet = new Set(visitors.map((v) => v.id))
+  const bSet = new Set(own.map((b) => b.id))
+  const names = new Set(users.map((u) => u.name))
+  return {
+    ...state,
+    visitors,
+    users,
+    staffLog: state.staffLog.filter((e) => uSet.has(e.userId)),
+    notifications: state.notifications.filter((n) => (n.visitorId && vSet.has(n.visitorId)) || (n.bookingId && bSet.has(n.bookingId))),
+    // email yang menyangkut visitor atau booking divisi ini
+    emails: state.emails.filter((m) => (m.visitorId && vSet.has(m.visitorId)) || (m.bookingId && bSet.has(m.bookingId))),
+    // audit: dilakukan oleh orang divisi ini, atau menyebut visitor/booking divisi ini
+    audit: state.audit.filter((a) => names.has(a.user) || (a.detail?.match(/(VIS|BK)-\d+/g) ?? []).some((id) => vSet.has(id) || bSet.has(id))),
+    invitations: [],
+    allVisitors: state.visitors,
+    allUsers: state.users,
+    allStaffLog: state.staffLog,
+  }
+}
+
 function reducer(state, action) {
+  // Resepsionis hanya boleh mengubah data visitor bertanda stranger dan hanya mematikan penanda stranger
+  if (action.actor?.role === 'receptionist' && (action.type === 'visitor-update' || action.type === 'visitor-flag' || action.type === 'visitor-delete')) {
+    const t = state.visitors.find((x) => x.id === action.id)
+    if (action.type === 'visitor-delete' || t?.flag !== 'stranger') return state
+    if (action.type === 'visitor-flag' && action.flag) return state
+  }
+  if (action.actor?.role === 'division_admin') {
+    if (!DIVISION_ALLOWED.has(action.type)) return state
+    if (action.type === 'room-update' || action.type === 'room-cancel') {
+      if (state.bookings.find((b) => b.id === action.id)?.unit !== action.actor.unit) return state
+      if (action.patch) action = { ...action, patch: { ...action.patch, unit: action.actor.unit } }
+    }
+  }
   switch (action.type) {
     case 'register': {
       // visitor yang didaftarkan resepsionis/admin langsung aktif, tanpa approval
@@ -135,7 +182,7 @@ function reducer(state, action) {
     case 'checkin': {
       const { id, method, actor } = action
       const v = state.visitors.find((x) => x.id === id)
-      if (!v || v.status !== 'approved' || v.flag === 'blacklist') return state
+      if (!v || v.status !== 'approved' || v.flag) return state
       const nv = { ...v, status: 'checked_in', checkInAt: nowIso(), checkInMethod: method, checkOutAt: null, checkOutReason: null }
       const mail = email('admin-arrived', ADMIN_MAIL.email, ADMIN_MAIL.name, `${v.name} sudah tiba di lobby`, nv)
       return {
@@ -154,22 +201,25 @@ function reducer(state, action) {
       const v = state.visitors.find((x) => x.id === id)
       if (!v) return state
       const label = flag === 'blacklist' ? 'Blacklist' : 'Stranger'
-      const nv = { ...v, flag: flag || null, flagReason: '', flagBy: flag ? actor.name : null, flagAt: flag ? nowIso() : null }
+      const nv = { ...v, flag: flag || null, flagReason: '', flagBy: flag ? actor.name : null, flagAt: flag ? nowIso() : null, verifyRequestAt: null }
       return {
         ...state,
         visitors: state.visitors.map((x) => (x.id === id ? nv : x)),
         notifications: flag ? [{ id: uid('N'), at: nowIso(), read: false, tone: flag === 'blacklist' ? 'bad' : 'warn', text: `${v.name} ditandai ${label}${flag === 'stranger' && reason ? ` · ${reason}` : ''}`, visitorId: v.id }, ...state.notifications] : state.notifications,
-        audit: [auditEntry(actor, flag ? `Tandai visitor ${label}` : 'Hapus tanda visitor', `${v.id} · ${v.name}${reason ? ` — ${reason}` : ''}`), ...state.audit],
+        audit: [auditEntry(actor, flag ? `Tandai visitor ${label}` : v.flag === 'stranger' ? 'Verifikasi stranger (penanda dihapus)' : 'Hapus tanda visitor', `${v.id} · ${v.name}${reason ? ` — ${reason}` : ''}`), ...state.audit],
       }
     }
     case 'blocked-attempt': {
       const { id, where, actor } = action
       const v = state.visitors.find((x) => x.id === id)
       if (!v) return state
+      // stranger: dicatat menunggu verifikasi resepsionis
+      const stranger = v.flag === 'stranger'
       return {
         ...state,
-        notifications: [{ id: uid('N'), at: nowIso(), read: false, tone: 'bad', text: `Akses ditolak: ${v.name} (blacklist) mencoba masuk di ${where}`, visitorId: v.id }, ...state.notifications],
-        audit: [auditEntry(actor, `Akses ditolak (blacklist) di ${where}`, `${v.id} · ${v.name}`), ...state.audit],
+        visitors: stranger ? state.visitors.map((x) => (x.id === id ? { ...x, verifyRequestAt: nowIso() } : x)) : state.visitors,
+        notifications: [{ id: uid('N'), at: nowIso(), read: false, tone: stranger ? 'warn' : 'bad', text: stranger ? `Perlu verifikasi: ${v.name} (stranger) mencoba masuk di ${where}` : `Akses ditolak: ${v.name} (blacklist) mencoba masuk di ${where}`, visitorId: v.id }, ...state.notifications],
+        audit: [auditEntry(actor, stranger ? `Stranger ditahan untuk verifikasi di ${where}` : `Akses ditolak (blacklist) di ${where}`, `${v.id} · ${v.name}`), ...state.audit],
       }
     }
     case 'checkout': {
@@ -244,7 +294,8 @@ function reducer(state, action) {
       }
     }
     case 'room-book': {
-      const { data, actor } = action
+      const { actor } = action
+      const data = actor.role === 'division_admin' ? { ...action.data, unit: actor.unit } : action.data
       const token = randomToken()
       const no = state.bookings.reduce((m, b) => Math.max(m, Number(b.id.slice(3))), 0) + 1
       const b = {
@@ -470,9 +521,9 @@ export function StoreProvider({ children }) {
     }
   }, [state])
 
-  const login = useCallback((role) => {
-    const u = SEED_USERS.find((x) => x.role === role && x.status === 'active')
-    const s = { id: u.id, name: u.name, role: u.role, email: u.email }
+  const login = useCallback((role, userId) => {
+    const u = SEED_USERS.find((x) => (userId ? x.id === userId : x.role === role) && x.status === 'active')
+    const s = { id: u.id, name: u.name, role: u.role, email: u.email, unit: u.unit ?? null }
     try {
       sessionStorage.setItem(SESSION, JSON.stringify(s))
     } catch {
@@ -492,43 +543,48 @@ export function StoreProvider({ children }) {
     setSessionState(null)
   }, [])
 
+  // Admin Divisi melihat data yang sudah dibatasi ke divisinya
+  const unit = session?.role === 'division_admin' ? session.unit ?? state.users.find((u) => u.id === session.id)?.unit ?? null : null
+  const view = useMemo(() => (session?.role === 'division_admin' ? scopeState(state, unit) : state), [state, session?.role, unit])
+  const sess = useMemo(() => (session && unit ? { ...session, unit } : session), [session, unit])
+
   const api = useMemo(
     () => ({
-      state,
-      session,
+      state: view,
+      session: sess,
       login,
       logout,
-      register: (data) => dispatch({ type: 'register', data, actor: session }),
-      flagVisitor: (id, flag, reason) => dispatch({ type: 'visitor-flag', id, flag, reason, actor: session }),
-      blockedAttempt: (id, where) => dispatch({ type: 'blocked-attempt', id, where, actor: session }),
-      invite: (data) => dispatch({ type: 'invite-create', data, actor: session }),
-      resendInvite: (id) => dispatch({ type: 'invite-resend', id, actor: session }),
-      cancelInvite: (id) => dispatch({ type: 'invite-cancel', id, actor: session }),
-      checkIn: (id, method) => dispatch({ type: 'checkin', id, method, actor: session }),
-      checkOut: (id, reason, method) => dispatch({ type: 'checkout', id, reason, method, actor: session }),
-      updateVisitor: (id, patch) => dispatch({ type: 'visitor-update', id, patch, actor: session }),
-      deleteVisitor: (id) => dispatch({ type: 'visitor-delete', id, actor: session }),
-      staffLobbyIn: (userId, method) => dispatch({ type: 'staff-lobby-in', userId, method, actor: session }),
-      staffLobbyOut: (userId, method) => dispatch({ type: 'staff-lobby-out', userId, method, actor: session }),
-      staffRoomIn: (userId, roomId, method) => dispatch({ type: 'staff-room-in', userId, roomId, method, actor: session }),
-      staffRoomOut: (userId, method) => dispatch({ type: 'staff-room-out', userId, method, actor: session }),
-      saveUser: (user) => dispatch({ type: 'user-save', user, actor: session }),
-      toggleUser: (id) => dispatch({ type: 'user-toggle', id, actor: session }),
-      bookRoom: (data) => dispatch({ type: 'room-book', data, actor: session }),
-      saveRoom: (room) => dispatch({ type: 'room-master-save', room, actor: session }),
-      toggleRoom: (id) => dispatch({ type: 'room-master-toggle', id, actor: session }),
-      deleteRoom: (id) => dispatch({ type: 'room-master-delete', id, actor: session }),
-      updateBooking: (id, patch) => dispatch({ type: 'room-update', id, patch, actor: session }),
-      cancelRoom: (id) => dispatch({ type: 'room-cancel', id, actor: session }),
-      roomCheckIn: (id, roomId, method) => dispatch({ type: 'room-checkin', id, roomId, method, actor: session }),
-      roomCheckOut: (id, roomId, reason, method) => dispatch({ type: 'room-checkout', id, roomId, reason, method, actor: session }),
-      roomVisitorIn: (id, roomId, visitorId, method) => dispatch({ type: 'room-visitor-in', id, roomId, visitorId, method, actor: session }),
-      roomVisitorOut: (id, visitorId, reason, method) => dispatch({ type: 'room-visitor-out', id, visitorId, reason, method, actor: session }),
-      logAudit: (name, detail) => dispatch({ type: 'audit-log', name, detail, actor: session }),
+      register: (data) => dispatch({ type: 'register', data, actor: sess }),
+      flagVisitor: (id, flag, reason) => dispatch({ type: 'visitor-flag', id, flag, reason, actor: sess }),
+      blockedAttempt: (id, where) => dispatch({ type: 'blocked-attempt', id, where, actor: sess }),
+      invite: (data) => dispatch({ type: 'invite-create', data, actor: sess }),
+      resendInvite: (id) => dispatch({ type: 'invite-resend', id, actor: sess }),
+      cancelInvite: (id) => dispatch({ type: 'invite-cancel', id, actor: sess }),
+      checkIn: (id, method) => dispatch({ type: 'checkin', id, method, actor: sess }),
+      checkOut: (id, reason, method) => dispatch({ type: 'checkout', id, reason, method, actor: sess }),
+      updateVisitor: (id, patch) => dispatch({ type: 'visitor-update', id, patch, actor: sess }),
+      deleteVisitor: (id) => dispatch({ type: 'visitor-delete', id, actor: sess }),
+      staffLobbyIn: (userId, method) => dispatch({ type: 'staff-lobby-in', userId, method, actor: sess }),
+      staffLobbyOut: (userId, method) => dispatch({ type: 'staff-lobby-out', userId, method, actor: sess }),
+      staffRoomIn: (userId, roomId, method) => dispatch({ type: 'staff-room-in', userId, roomId, method, actor: sess }),
+      staffRoomOut: (userId, method) => dispatch({ type: 'staff-room-out', userId, method, actor: sess }),
+      saveUser: (user) => dispatch({ type: 'user-save', user, actor: sess }),
+      toggleUser: (id) => dispatch({ type: 'user-toggle', id, actor: sess }),
+      bookRoom: (data) => dispatch({ type: 'room-book', data, actor: sess }),
+      saveRoom: (room) => dispatch({ type: 'room-master-save', room, actor: sess }),
+      toggleRoom: (id) => dispatch({ type: 'room-master-toggle', id, actor: sess }),
+      deleteRoom: (id) => dispatch({ type: 'room-master-delete', id, actor: sess }),
+      updateBooking: (id, patch) => dispatch({ type: 'room-update', id, patch, actor: sess }),
+      cancelRoom: (id) => dispatch({ type: 'room-cancel', id, actor: sess }),
+      roomCheckIn: (id, roomId, method) => dispatch({ type: 'room-checkin', id, roomId, method, actor: sess }),
+      roomCheckOut: (id, roomId, reason, method) => dispatch({ type: 'room-checkout', id, roomId, reason, method, actor: sess }),
+      roomVisitorIn: (id, roomId, visitorId, method) => dispatch({ type: 'room-visitor-in', id, roomId, visitorId, method, actor: sess }),
+      roomVisitorOut: (id, visitorId, reason, method) => dispatch({ type: 'room-visitor-out', id, visitorId, reason, method, actor: sess }),
+      logAudit: (name, detail) => dispatch({ type: 'audit-log', name, detail, actor: sess }),
       readNotifications: () => dispatch({ type: 'notif-read' }),
       resetDemo: () => dispatch({ type: 'reset' }),
     }),
-    [state, session, login, logout],
+    [view, sess, login, logout],
   )
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>

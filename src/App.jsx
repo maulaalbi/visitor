@@ -22,7 +22,7 @@ import RoomMaster from './pages/admin/RoomMaster'
 import UsersPage from './pages/admin/Users'
 import Audit from './pages/admin/Audit'
 
-const HOME = { admin: '/admin', receptionist: '/reception', gate: '/gate', room_gate: '/room-gate' }
+const HOME = { admin: '/admin', division_admin: '/divisi', receptionist: '/reception', gate: '/gate', room_gate: '/room-gate' }
 
 // Hanya peran yang sesuai yang boleh membuka sebuah area
 function Guard({ role }) {
@@ -63,6 +63,23 @@ export default function App() {
 
           <Route element={<Guard role="room_gate" />}>
             <Route path="/room-gate" element={<RoomKiosk />} />
+          </Route>
+
+          <Route element={<Guard role="division_admin" />}>
+            <Route path="/divisi" element={<AppShell />}>
+              <Route index element={<Dashboard />} />
+              <Route path="visitors" element={<Visitors />} />
+              <Route path="history" element={<HistoryPage />} />
+              <Route path="staff-log" element={<StaffLog />} />
+              <Route path="rooms" element={<RoomsPage />} />
+              <Route path="rooms/day/:date" element={<RoomDayPage />} />
+              <Route path="rooms/room/:roomId" element={<RoomPage />} />
+              <Route path="analytics" element={<Analytics />} />
+              <Route path="reports" element={<Reports />} />
+              <Route path="emails" element={<Emails />} />
+              <Route path="audit" element={<Audit />} />
+              <Route path="users" element={<UsersPage />} />
+            </Route>
           </Route>
 
           <Route element={<Guard role="admin" />}>

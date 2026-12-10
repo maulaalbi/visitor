@@ -22,8 +22,10 @@ export default function BookingDetailModal({ bookingId, now, onClose }) {
   if (!b) return null
   const method = session.role === 'admin' ? 'Manual (admin)' : 'Manual (resepsionis)'
   const st = effectiveStatus(b, now)
-  const live = st === 'booked' || st === 'in_use'
-  const att = attendanceOf(b, state)
+  // Admin Divisi: ubah dan batalkan hanya untuk booking divisinya; check-in manual tetap oleh petugas
+  const division = session.role === 'division_admin'
+  const live = (!division || b.unit === session.unit) && (st === 'booked' || st === 'in_use')
+  const att = attendanceOf(b, { visitors: state.allVisitors ?? state.visitors, users: state.allUsers ?? state.users, staffLog: state.allStaffLog ?? state.staffLog })
   const stateOf = (r) => (r.present ? (r.outAt ? 'Hadir' : 'Di dalam') : 'Tidak hadir')
   const t = q.trim().toLowerCase()
   const shown = t ? att.rows.filter((r) => [r.name, r.kind, r.sub, r.room, stateOf(r)].some((x) => x?.toLowerCase().includes(t))) : att.rows
@@ -49,10 +51,12 @@ export default function BookingDetailModal({ bookingId, now, onClose }) {
         onClose={onClose}
         title="Detail Booking"
         footer={
-          <>
-            {live && <Button icon={Pencil} onClick={() => setEditing(true)}>Ubah booking</Button>}
-            {st === 'booked' && <Button variant="danger" icon={X} onClick={doCancel}>Batalkan</Button>}
-          </>
+          live ? (
+            <>
+              <Button icon={Pencil} onClick={() => setEditing(true)}>Ubah booking</Button>
+              {st === 'booked' && <Button variant="danger" icon={X} onClick={doCancel}>Batalkan</Button>}
+            </>
+          ) : undefined
         }
       >
         <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -96,12 +100,12 @@ export default function BookingDetailModal({ bookingId, now, onClose }) {
                       {!e ? (g.ok ? 'Siap check-in' : g.early ? `Check-in dibuka ${fmtTime(b.startAt)}` : 'Belum check-in') : e.outAt ? `Masuk ${fmtTime(e.inAt)} · keluar ${fmtTime(e.outAt)}${e.reason ? ` (${e.reason})` : ''}` : `Di dalam sejak ${fmtTime(e.inAt)} via ${e.method}`}
                     </span>
                   </span>
-                  {live && !e && (
+                  {live && !division && !e && (
                     <Button size="sm" icon={g.ok ? LogIn : Clock} disabled={!g.ok} title={g.ok ? 'Catat check-in' : g.reason} onClick={() => doCheckIn(rid)}>
                       {g.ok ? 'Check-in' : `Buka ${fmtTime(b.startAt)}`}
                     </Button>
                   )}
-                  {live && e && !e.outAt && <Button size="sm" variant="outline" icon={LogOut} onClick={() => setOut({ roomId: rid })}>Check-out</Button>}
+                  {live && !division && e && !e.outAt && <Button size="sm" variant="outline" icon={LogOut} onClick={() => setOut({ roomId: rid })}>Check-out</Button>}
                 </li>
               )
             })}

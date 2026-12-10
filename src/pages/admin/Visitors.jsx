@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Eye, FileSpreadsheet, Pencil, Search, Trash2, UserPlus, Users } from 'lucide-react'
+import { Eye, FileSpreadsheet, QrCode, Pencil, Search, Trash2, UserPlus, Users } from 'lucide-react'
 import { Avatar, Button, Card, EmptyState, FlagBadge, Input, Modal, PageHeader, useToast } from '../../components/ui'
 import VisitorEditModal from '../../components/VisitorEditModal'
 import VisitorDetail from '../../components/VisitorDetail'
+import QR from '../../components/QR'
+import { QRDownload } from '../../components/QRTools'
 import Pager, { usePaged } from '../../components/Pager'
 import { useStore } from '../../lib/store'
 import { exportProfiles } from '../../lib/export'
@@ -19,9 +21,12 @@ export default function Visitors() {
   const [edit, setEdit] = useState(null) // visitor yang diubah, atau 'new' untuk menambah
   const [del, setDel] = useState(null)
   const [view, setView] = useState(null)
+  const [qrOf, setQrOf] = useState(null)
   const [flt, setFlt] = useState('all') // all | stranger | blacklist
   const { session } = useStore()
   const canEdit = session.role === 'admin'
+  // resepsionis hanya boleh mengubah visitor bertanda stranger (verifikasi lalu matikan penanda)
+  const canEditRow = (v) => canEdit || (session.role === 'receptionist' && v.flag === 'stranger')
 
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase()
@@ -73,7 +78,7 @@ export default function Visitors() {
                 {paged.slice.map((v) => (
                   <tr key={v.id} className="group transition-colors hover:bg-[#f4f9f6]">
                     <td className="px-5 py-3">
-                      <button onClick={() => (canEdit ? setEdit(v) : setView(v.id))} className="flex cursor-pointer items-center gap-3 text-left">
+                      <button onClick={() => (canEditRow(v) ? setEdit(v) : setView(v.id))} className="flex cursor-pointer items-center gap-3 text-left">
                         <Avatar name={v.name} photo={v.photo} size={38} />
                         <span className="min-w-0">
                           <span className="flex items-center gap-2"><span className="truncate font-semibold text-ink group-hover:text-blue">{v.name}</span><FlagBadge flag={v.flag} /></span>
@@ -86,13 +91,17 @@ export default function Visitors() {
                     <td className="px-3 py-3 whitespace-nowrap text-ink-2">{fmtDate(v.registeredAt)}</td>
                     <td className="px-5 py-3">
                       <div className="flex justify-end gap-1">
+                        <button className={iconBtn} onClick={() => setQrOf(v)} aria-label={`QR ${v.name}`} title="Lihat QR code"><QrCode className="size-4" /></button>
                         {canEdit ? (
                           <>
                             <button className={iconBtn} onClick={() => setEdit(v)} aria-label={`Ubah ${v.name}`} title="Ubah profil"><Pencil className="size-4" /></button>
                             <button className={`${iconBtn} hover:!bg-[#fdecec] hover:!text-bad`} onClick={() => setDel(v)} aria-label={`Hapus ${v.name}`} title="Hapus"><Trash2 className="size-4" /></button>
                           </>
                         ) : (
-                          <button className={iconBtn} onClick={() => setView(v.id)} aria-label={`Lihat ${v.name}`} title="Lihat detail"><Eye className="size-4" /></button>
+                          <>
+                            {canEditRow(v) && <button className={iconBtn} onClick={() => setEdit(v)} aria-label={`Verifikasi ${v.name}`} title="Ubah data / verifikasi stranger"><Pencil className="size-4" /></button>}
+                            <button className={iconBtn} onClick={() => setView(v.id)} aria-label={`Lihat ${v.name}`} title="Lihat detail"><Eye className="size-4" /></button>
+                          </>
                         )}
                       </div>
                     </td>
@@ -105,12 +114,27 @@ export default function Visitors() {
         <Pager {...paged} />
       </Card>
 
+      <Modal open={!!qrOf} onClose={() => setQrOf(null)} title="QR Code Visitor">
+        {qrOf && (
+          <div className="text-center">
+            <QR value={qrOf.qr} size={200} />
+            <p className="mt-3 font-mono text-sm font-semibold tracking-widest text-ink">{qrOf.qr}</p>
+            <p className="mt-2 font-semibold text-ink">{qrOf.name}</p>
+            <p className="text-sm text-ink-3">{qrOf.company} · {qrOf.id}</p>
+            <QRDownload value={qrOf.qr} title={qrOf.name} sub={qrOf.company} className="mt-3" />
+            <p className="mt-3 text-xs text-ink-3">Dipakai untuk check-in di Gate Visitor dan masuk ke Gate Ruang Meeting.</p>
+          </div>
+        )}
+      </Modal>
+
       {view && <VisitorDetail visitorId={view} onClose={() => setView(null)} />}
 
       {edit && (
         <VisitorEditModal
           visitor={edit === 'new' ? null : edit}
-          canFlag={canEdit}
+          canFlag={canEdit || (edit !== 'new' && canEditRow(edit))}
+          strangerOnly={!canEdit}
+          title={!canEdit && edit !== 'new' ? 'Verifikasi Visitor Stranger' : undefined}
           onClose={() => setEdit(null)}
           onSave={(data, fl) => {
             if (edit === 'new') {

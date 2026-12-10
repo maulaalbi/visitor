@@ -12,6 +12,9 @@ function mulberry32(a) {
 }
 
 // PIN admin untuk check-in/check-out manual di Gate (khusus demo; di produksi disimpan ter-hash di server)
+// Divisi untuk penandaan visitor, booking, dan lingkup data Admin Divisi
+export const DIVISIONS = ['Engineering', 'HR', 'Sales', 'Finance', 'Product', 'Manajemen', 'Operasional', 'Keamanan', 'IT']
+
 export const ADMIN_PIN = '123456'
 
 // Penerima notifikasi & email approval (tanpa host, semua ke tim admin)
@@ -26,17 +29,27 @@ export const SEED_USERS = [
   { id: 'U06', name: 'Gate Ruang Meeting', email: 'gate.room@jiep.example', role: 'room_gate', status: 'active', lastLogin: null, token: 'GATE0602' },
   { id: 'U04', name: 'Yoga Permana', email: 'yoga.permana@jiep.example', role: 'receptionist', status: 'active', lastLogin: null, token: 'H5N6B2ZC' },
   { id: 'U05', name: 'Tari Widyastuti', email: 'tari.widyastuti@jiep.example', role: 'admin', status: 'inactive', lastLogin: null, token: 'T9V3L7QE' },
-  { id: 'U07', name: 'Bagas Prasetyo', email: 'bagas.prasetyo@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'B2G4S8KM', employeeId: 'JIEP-0101', phone: '081211110101', unit: 'Operasional Kawasan', position: 'Supervisor Operasional', rfid: '0004521101' },
-  { id: 'U08', name: 'Maya Anggraini', email: 'maya.anggraini@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'M6A9C3RT', employeeId: 'JIEP-0102', phone: '081211110102', unit: 'Keuangan', position: 'Staf Keuangan', rfid: '0004521102' },
-  { id: 'U09', name: 'Fajar Nugroho', email: 'fajar.nugroho@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'F8J5D2WX', employeeId: 'JIEP-0103', phone: '081211110103', unit: 'Engineering Estate', position: 'Engineer', rfid: '0004521103' },
-  { id: 'U10', name: 'Lina Marlina', email: 'lina.marlina@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'L3N7P4HV', employeeId: 'JIEP-0104', phone: '081211110104', unit: 'Pemasaran', position: 'Marketing Executive', rfid: '0004521104' },
+  { id: 'U07', name: 'Bagas Prasetyo', email: 'bagas.prasetyo@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'B2G4S8KM', employeeId: 'JIEP-0101', phone: '081211110101', unit: 'Operasional', position: 'Supervisor Operasional', rfid: '0004521101' },
+  { id: 'U08', name: 'Maya Anggraini', email: 'maya.anggraini@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'M6A9C3RT', employeeId: 'JIEP-0102', phone: '081211110102', unit: 'Finance', position: 'Staf Keuangan', rfid: '0004521102' },
+  { id: 'U09', name: 'Fajar Nugroho', email: 'fajar.nugroho@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'F8J5D2WX', employeeId: 'JIEP-0103', phone: '081211110103', unit: 'Engineering', position: 'Engineer', rfid: '0004521103' },
+  { id: 'U10', name: 'Lina Marlina', email: 'lina.marlina@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'L3N7P4HV', employeeId: 'JIEP-0104', phone: '081211110104', unit: 'Sales', position: 'Marketing Executive', rfid: '0004521104' },
   { id: 'U11', name: 'Ahmad Zaki', email: 'ahmad.zaki@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'Z4K9Y6QB', employeeId: 'JIEP-0105', phone: '081211110105', unit: 'Keamanan', position: 'Kepala Keamanan', rfid: '0004521105' },
-  { id: 'U12', name: 'Sari Puspita', email: 'sari.puspita@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'S7E2U5GN', employeeId: 'JIEP-0106', phone: '081211110106', unit: 'SDM', position: 'Staf SDM', rfid: '' },
+  { id: 'U12', name: 'Sari Puspita', email: 'sari.puspita@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'S7E2U5GN', employeeId: 'JIEP-0106', phone: '081211110106', unit: 'HR', position: 'Staf SDM', rfid: '' },
   { id: 'U13', name: 'Rizky Ramadhan', email: 'rizky.ramadhan@jiep.example', role: 'employee', status: 'inactive', lastLogin: null, token: 'R5C8X3JA', employeeId: 'JIEP-0107', phone: '081211110107', unit: 'IT', position: 'Staf IT', rfid: '0004521107' },
+  { id: 'U18', name: 'Teguh Santoso', email: 'teguh.santoso@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'E8T2G5NA', employeeId: 'JIEP-0108', phone: '081211110108', unit: 'Engineering', position: 'Network Engineer', rfid: '0004521108' },
+  { id: 'U19', name: 'Nadia Rahman', email: 'nadia.rahman@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'E9N3R6HB', employeeId: 'JIEP-0109', phone: '081211110109', unit: 'HR', position: 'Rekruter', rfid: '0004521109' },
+  { id: 'U20', name: 'Rudi Hartono', email: 'rudi.hartono@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'E4R7H2SC', employeeId: 'JIEP-0110', phone: '081211110110', unit: 'Sales', position: 'Account Executive', rfid: '0004521110' },
+  { id: 'U21', name: 'Wati Kurniasih', email: 'wati.kurniasih@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'E5W8K3FD', employeeId: 'JIEP-0111', phone: '081211110111', unit: 'Finance', position: 'Akuntan', rfid: '0004521111' },
+  { id: 'U22', name: 'Gilang Saputra', email: 'gilang.saputra@jiep.example', role: 'employee', status: 'active', lastLogin: null, token: 'E6G9S4PE', employeeId: 'JIEP-0112', phone: '081211110112', unit: 'Product', position: 'Product Manager', rfid: '0004521112' },
+  { id: 'U14', name: 'Bima Prakoso', email: 'bima.prakoso@jiep.example', role: 'division_admin', status: 'active', lastLogin: null, token: 'D1E4N7AB', employeeId: 'JIEP-0201', phone: '081211110201', unit: 'Engineering', position: 'Admin Divisi Engineering' },
+  { id: 'U15', name: 'Dian Pertiwi', email: 'dian.pertiwi@jiep.example', role: 'division_admin', status: 'active', lastLogin: null, token: 'D2H8R5CD', employeeId: 'JIEP-0202', phone: '081211110202', unit: 'HR', position: 'Admin Divisi HR' },
+  { id: 'U16', name: 'Sari Anggraini', email: 'sari.anggraini@jiep.example', role: 'division_admin', status: 'active', lastLogin: null, token: 'D3S6L2EF', employeeId: 'JIEP-0203', phone: '081211110203', unit: 'Sales', position: 'Admin Divisi Sales' },
+  { id: 'U17', name: 'Hendra Wijaya', email: 'hendra.wijaya@jiep.example', role: 'division_admin', status: 'active', lastLogin: null, token: 'D4F9M3GH', employeeId: 'JIEP-0204', phone: '081211110204', unit: 'Finance', position: 'Admin Divisi Finance' },
 ]
 
 export const ROLE_LABEL = {
-  admin: 'Admin',
+  admin: 'Super Admin',
+  division_admin: 'Admin Divisi',
   receptionist: 'Resepsionis',
   gate: 'Gate Visitor',
   room_gate: 'Gate Ruang Meeting',

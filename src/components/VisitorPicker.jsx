@@ -11,7 +11,7 @@ export default function VisitorPicker({ value, onChange, cap }) {
   const full = value.length >= cap
 
   // hanya visitor yang boleh masuk gedung, ditambah yang sudah terpilih
-  const pool = useMemo(() => state.visitors.filter((v) => (v.flag !== 'blacklist' || value.includes(v.id)) && (v.status === 'approved' || v.status === 'checked_in' || value.includes(v.id))), [state.visitors, value])
+  const pool = useMemo(() => (state.allVisitors ?? state.visitors).filter((v) => (v.flag !== 'blacklist' || value.includes(v.id)) && (v.status === 'approved' || v.status === 'checked_in' || value.includes(v.id))), [state.allVisitors, state.visitors, value])
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase()
     return t ? pool.filter((v) => [v.name, v.company, v.id].some((x) => x.toLowerCase().includes(t))) : pool

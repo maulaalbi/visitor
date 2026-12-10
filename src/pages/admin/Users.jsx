@@ -20,6 +20,7 @@ export default function UsersPage() {
   const [edit, setEdit] = useState(null)
   const [err, setErr] = useState({})
   const [qrFor, setQrFor] = useState(null)
+  const readOnly = session.role === 'division_admin'
 
   const inTab = (u, k) => k === 'all' || (k === 'app' ? canLogin(u.role) : !canLogin(u.role))
   const rows = useMemo(() => {
@@ -40,6 +41,7 @@ export default function UsersPage() {
     const rfid = edit.rfid.trim().toUpperCase()
     const eid = edit.employeeId.trim().toUpperCase()
     if (!edit.name.trim()) e.name = 'Nama wajib diisi'
+    if (edit.role === 'division_admin' && !edit.unit.trim()) e.unit = 'Isi divisi untuk Admin Divisi.'
     if (!/^\S+@\S+\.\S+$/.test(edit.email)) e.email = 'Email tidak valid'
     if (edit.phone && !/^\d{9,15}$/.test(edit.phone.replace(/\D/g, ''))) e.phone = 'Nomor telepon tidak valid'
     if (rfid && !/^[A-Z0-9]{4,20}$/.test(rfid)) e.rfid = 'Nomor kartu 4–20 karakter huruf/angka'
@@ -61,10 +63,8 @@ export default function UsersPage() {
     <>
       <PageHeader
         title="Pengguna & Karyawan"
-        subtitle="Semua karyawan JIEP dalam satu daftar. Setiap karyawan bisa check-in dan check-out dengan kartu RFID. Sebagian punya akses sistem tambahan (Admin, Resepsionis, Gate)."
-        actions={
-          <Button icon={UserPlus} onClick={() => open(blank('employee'))}>Tambah karyawan</Button>
-        }
+        subtitle={readOnly ? `Karyawan divisi ${session.unit}. Hanya untuk dilihat.` : "Semua karyawan JIEP dalam satu daftar. Setiap karyawan bisa check-in dan check-out dengan kartu RFID. Sebagian punya akses sistem tambahan (Admin, Resepsionis, Gate)."}
+        actions={readOnly ? undefined : <Button icon={UserPlus} onClick={() => open(blank('employee'))}>Tambah karyawan</Button>}
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -136,8 +136,8 @@ export default function UsersPage() {
                     <td className="px-5 py-3">
                       <div className="flex justify-end gap-2">
                         {u.token && <Button size="sm" variant="outline" icon={QrCode} onClick={() => setQrFor(u)} aria-label={`QR ${u.name}`}>QR</Button>}
-                        <Button size="sm" variant="outline" icon={Pencil} onClick={() => open({ ...u })}>Ubah</Button>
-                        <Button
+                        {!readOnly && <Button size="sm" variant="outline" icon={Pencil} onClick={() => open({ ...u })}>Ubah</Button>}
+                        {!readOnly && <Button
                           size="sm"
                           variant={u.status === 'active' ? 'danger' : 'outline'}
                           icon={Power}
@@ -148,7 +148,7 @@ export default function UsersPage() {
                           }}
                         >
                           {u.status === 'active' ? 'Nonaktifkan' : 'Aktifkan'}
-                        </Button>
+                        </Button>}
                       </div>
                     </td>
                   </tr>
@@ -186,7 +186,7 @@ export default function UsersPage() {
             <Field label="ID karyawan" error={err.employeeId} hint="Opsional, mis. JIEP-0108."><Input value={edit.employeeId} onChange={set('employeeId')} /></Field>
             <Field label="Email" error={err.email}><Input type="email" value={edit.email} onChange={set('email')} /></Field>
             <Field label="Telepon" error={err.phone}><Input value={edit.phone} onChange={set('phone')} inputMode="tel" placeholder="08xxxxxxxxxx" /></Field>
-            <Field label="Divisi"><Input value={edit.unit} onChange={set('unit')} placeholder="mis. Keuangan" /></Field>
+            <Field label="Divisi" error={err.unit}><Input value={edit.unit} onChange={set('unit')} placeholder="mis. Keuangan" /></Field>
             <Field label="Jabatan"><Input value={edit.position} onChange={set('position')} placeholder="mis. Staf Keuangan" /></Field>
             <Field label="Hak akses" hint={canLogin(edit.role) ? 'Akses sistem tambahan: menentukan menu dan halaman yang dapat dibuka.' : 'Karyawan biasa: check-in dan check-out dengan kartu RFID.'}>
               <Select value={edit.role} onChange={set('role')}>

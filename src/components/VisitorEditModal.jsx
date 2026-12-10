@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Ban, ShieldAlert } from 'lucide-react'
 import { Button, Modal, Switch } from './ui'
+import QR from './QR'
+import { QRDownload } from './QRTools'
 import { useStore } from '../lib/store'
 import { blacklistMatch, cx } from '../lib/utils'
 import PhotoCapture from './PhotoCapture'
@@ -8,7 +10,7 @@ import VisitorFields, { BLANK_VISITOR, validateVisitor } from './VisitorFields'
 
 // Form Admin untuk menambah (visitor kosong) atau mengubah visitor.
 // Status dan waktu absen tidak bisa diubah dari sini supaya catatan check-in tetap utuh.
-export default function VisitorEditModal({ visitor, onClose, onSave, prefill, title, canFlag = false }) {
+export default function VisitorEditModal({ visitor, onClose, onSave, prefill, title, canFlag = false, strangerOnly = false }) {
   const adding = !visitor
   const { state } = useStore()
   const [form, setForm] = useState(
@@ -49,16 +51,16 @@ export default function VisitorEditModal({ visitor, onClose, onSave, prefill, ti
           {showFlag && (
             <div className="mt-5">
               <p className="mb-2 text-[13px] font-semibold text-ink-2">Penanda visitor</p>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className={cx('grid gap-2', !strangerOnly && 'sm:grid-cols-2')}>
                 {[
-                  { k: 'stranger', tone: 'warn', icon: ShieldAlert, label: 'Stranger', text: 'Tetap bisa masuk, tetapi memunculkan alert ke petugas.', box: 'border-[#e0a400] bg-[#fff6d7]' },
+                  { k: 'stranger', tone: 'warn', icon: ShieldAlert, label: 'Stranger', text: strangerOnly ? 'Matikan setelah identitas visitor diverifikasi.' : 'Tidak bisa masuk gate sebelum diverifikasi resepsionis.', box: 'border-[#e0a400] bg-[#fff6d7]' },
                   { k: 'blacklist', tone: 'bad', icon: Ban, label: 'Blacklist', text: 'Ditolak di semua gate dan tidak bisa didaftarkan ulang.', box: 'border-bad bg-[#fdecec]' },
-                ].map(({ k, tone, icon: Icon, label, text, box }) => (
+                ].filter((o) => !strangerOnly || o.k === 'stranger').map(({ k, tone, icon: Icon, label, text, box }) => (
                   <div key={k} className={cx('rounded-xl border p-3 transition', flag === k ? box : 'border-line-2 bg-white')}>
                     <div className="flex items-center gap-2">
                       <Icon className="size-5 shrink-0" aria-hidden />
                       <span className="min-w-0 flex-1 text-sm font-semibold text-ink">{label}</span>
-                      <Switch checked={flag === k} onChange={(on) => setFlag(on ? k : '')} label={label} tone={tone} />
+                      <Switch checked={flag === k} onChange={(on) => setFlag(on ? k : '')} label={label} tone={tone} disabled={strangerOnly && visitor?.flag !== 'stranger'} />
                     </div>
                     <p className="mt-1.5 text-xs text-ink-3">{text}</p>
                   </div>
@@ -73,6 +75,14 @@ export default function VisitorEditModal({ visitor, onClose, onSave, prefill, ti
         <div>
           <p className="mb-2 text-[13px] font-semibold text-ink-2">Foto wajah</p>
           <PhotoCapture photo={photo} onChange={setPhoto} name={form.name} />
+          {visitor?.qr && (
+            <div className="mt-4 rounded-xl border border-line p-3 text-center">
+              <p className="mb-2 text-[13px] font-semibold text-ink-2">QR code visitor</p>
+              <QR value={visitor.qr} size={132} className="mx-auto" />
+              <p className="mt-1 font-mono text-[11px] font-semibold tracking-widest text-ink">{visitor.qr}</p>
+              <QRDownload value={visitor.qr} title={visitor.name} sub={visitor.company} className="mt-2" />
+            </div>
+          )}
         </div>
       </div>
     </Modal>

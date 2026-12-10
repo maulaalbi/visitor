@@ -253,8 +253,12 @@ export default function Kiosk() {
       blockedAttempt(v.id, 'Gate Visitor (lobby)')
       return fail('Akses ditolak', `${v.name} terdaftar dalam daftar BLACKLIST sehingga tidak diizinkan masuk. Silakan hubungi petugas keamanan.`)
     }
+    if (v.flag === 'stranger') {
+      blockedAttempt(v.id, 'Gate Visitor (lobby)')
+      return fail('Verifikasi diperlukan', `${v.name} ditandai STRANGER dan belum bisa masuk. Silakan menuju meja resepsionis untuk verifikasi identitas.`)
+    }
     checkIn(v.id, method)
-    setResult({ ok: true, alert: v.flag === 'stranger' ? { reason: v.flagReason } : null, visitor: v, title: `Selamat datang, ${v.name.split(' ')[0]}!`, text: `Check-in berhasil via ${method}. Silakan menuju resepsionis atau area lobby. Selamat berkunjung.` })
+    setResult({ ok: true, visitor: v, title: `Selamat datang, ${v.name.split(' ')[0]}!`, text: `Check-in berhasil via ${method}. Silakan menuju resepsionis atau area lobby. Selamat berkunjung.` })
     setMode('result')
   }
 
@@ -615,12 +619,6 @@ export default function Kiosk() {
             )}
             <h2 className="mt-5 text-[40px] leading-tight font-extrabold tracking-tight text-ink sm:text-5xl">{result.title}</h2>
             <p className="mt-3 text-lg text-ink-2">{result.text}</p>
-            {result.alert && (
-              <div role="alert" className="mt-5 flex w-full items-start gap-3 rounded-xl border border-[#f3d27a] bg-[#fff6d7] p-4 text-left text-[#8a5a00]">
-                <ShieldAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
-                <span><b className="block">PERHATIAN PETUGAS: visitor ditandai STRANGER</b>Periksa identitas dan dampingi visitor selama berada di area.</span>
-              </div>
-            )}
             {result.ok && result.visitor && (
               <p className="mt-4 rounded-lg border border-line bg-white px-4 py-2 text-sm text-ink-2 shadow-card">
                 {result.visitor.company} · {result.visitor.id}

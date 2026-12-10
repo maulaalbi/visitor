@@ -10,6 +10,18 @@ import { ROLE_LABEL } from '../lib/seed'
 import { cx, timeAgo } from '../lib/utils'
 
 const NAV = {
+  division_admin: [
+    { to: '/divisi', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/divisi/rooms', label: 'Ruang Meeting', icon: DoorOpen },
+    { to: '/divisi/history', label: 'Riwayat', icon: History },
+    { to: '/divisi/visitors', label: 'Master Visitor', icon: Users },
+    { to: '/divisi/staff-log', label: 'Log Karyawan', icon: IdCard },
+    { to: '/divisi/analytics', label: 'Analitik', icon: BarChart3 },
+    { to: '/divisi/reports', label: 'Laporan & Ekspor', icon: FileText },
+    { to: '/divisi/emails', label: 'Email & Notifikasi', icon: Mail },
+    { to: '/divisi/audit', label: 'Audit Trail', icon: ScrollText },
+    { to: '/divisi/users', label: 'Pengguna & Karyawan', icon: UsersRound },
+  ],
   admin: [
     { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/admin/invitations', label: 'Tamu Undangan', icon: MailPlus },
@@ -112,17 +124,17 @@ export default function AppShell() {
   const side = (
     <div className="dark-hex-bg flex h-full flex-col gap-4 p-5">
       <Logo light />
-      <p className="text-[11px] font-semibold tracking-[0.18em] text-white/55 uppercase">{ROLE_LABEL[session.role]}</p>
+      <p className="text-[11px] font-semibold tracking-[0.18em] text-white/55 uppercase">{ROLE_LABEL[session.role]}{session.unit ? ` · ${session.unit}` : ''}</p>
       <div className="side-scroll -mx-2 min-h-0 flex-1 overflow-y-auto px-2">{links}</div>
       <div className="shrink-0 space-y-2">
-        <button
+        {session.role !== 'division_admin' && <button
           onClick={() => {
             if (confirm('Reset semua data demo ke kondisi awal?')) resetDemo()
           }}
           className="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-white/15 px-3 py-2.5 text-sm text-white/65 transition hover:bg-white/5 hover:text-white"
         >
           <RotateCcw className="size-4" aria-hidden /> Reset data demo
-        </button>
+        </button>}
       </div>
     </div>
   )

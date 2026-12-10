@@ -12,7 +12,8 @@ import { isVisit, visitsByDay, visitsByHour } from '../../lib/analytics'
 import { dayKey, fmtDay, fmtTime, isToday, timeAgo } from '../../lib/utils'
 
 export default function Dashboard() {
-  const { state, checkOut } = useStore()
+  const { state, session, checkOut } = useStore()
+  const division = session.role === 'division_admin'
   const toast = useToast()
   const [sel, setSel] = useState(null)
   const [out, setOut] = useState(null)
@@ -25,7 +26,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader title="Dashboard" subtitle={`Pemantauan langsung · ${fmtDay(new Date().toISOString())}`} />
+      <PageHeader title="Dashboard" subtitle={`${division ? `Divisi ${session.unit} · ` : ''}Pemantauan langsung · ${fmtDay(new Date().toISOString())}`} />
 
       <FlagAlerts />
 
@@ -61,7 +62,7 @@ export default function Dashboard() {
                       <span className="block truncate text-xs text-ink-3">{v.company} · masuk {fmtTime(v.checkInAt)} · {v.checkInMethod}</span>
                     </span>
                   </button>
-                  <Button size="sm" variant="outline" icon={LogOut} onClick={() => setOut(v)}>Check-out</Button>
+                  {!division && <Button size="sm" variant="outline" icon={LogOut} onClick={() => setOut(v)}>Check-out</Button>}
                 </li>
               ))}
             </ul>
@@ -72,7 +73,7 @@ export default function Dashboard() {
       <div className="mt-6"><GateLog onSelect={setSel} /></div>
 
       <Card className="mt-6">
-        <CardHeader title="Aktivitas terbaru" subtitle="Diambil langsung dari audit trail" action={<Link to="/admin/audit" className="inline-flex items-center gap-1 text-sm font-semibold text-blue hover:underline">Audit trail <ArrowRight className="size-4" /></Link>} />
+        <CardHeader title="Aktivitas terbaru" subtitle="Diambil langsung dari audit trail" action={<Link to={division ? '/divisi/audit' : '/admin/audit'} className="inline-flex items-center gap-1 text-sm font-semibold text-blue hover:underline">Audit trail <ArrowRight className="size-4" /></Link>} />
         <ul className="divide-y divide-[#e9f1ec]">
           {state.audit.slice(0, 7).map((a) => (
             <li key={a.id} className="flex items-start gap-3 px-5 py-3">

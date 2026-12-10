@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { dayKey, fmtDuration, fmtTime, randomToken } from './utils'
+import { SEED_USERS } from './seed'
 
 export const DEFAULT_ROOMS = [
   { id: 'R1', name: 'Borobudur', floor: 'Lt. 2', capacity: 12, facilities: ['TV 65"', 'Video conference', 'Whiteboard'] },
@@ -61,6 +62,7 @@ export const visitorsInside = (b, roomId) => (b.visitorIds ?? []).filter((id) =>
 
 // Visitor boleh masuk ruang bila: terdaftar di booking, jam booking sudah tiba, dan sudah check-in di gate utama.
 export function canVisitorEnter(b, v, now = Date.now(), roomId) {
+  if (v?.flag === 'stranger') return { ok: false, blocked: true, reason: `${v.name} ditandai STRANGER dan harus diverifikasi resepsionis sebelum masuk. Silakan menuju meja resepsionis.` }
   if (v?.flag === 'blacklist') return { ok: false, blocked: true, reason: `${v.name} terdaftar dalam daftar BLACKLIST sehingga tidak diizinkan masuk. Silakan hubungi petugas keamanan.` }
   if (b.status !== 'booked' && b.status !== 'in_use') return { ok: false, reason: 'Booking ini sudah selesai atau dibatalkan.' }
   if (roomId && !b.roomIds.includes(roomId)) return { ok: false, wrongRoom: true, reason: `Booking ini untuk ${roomNames(b.roomIds)}, bukan ruang ini.` }
@@ -209,19 +211,30 @@ export function buildSeedBookings() {
     make({ title: 'Workshop UX Research', booker: 'Citra Permata', unit: 'Product', attendees: 18, rooms: ['R1', 'R2'], s: 1440, e: 1560 }),
   ]
   // riwayat beberapa hari terakhir
+  // [judul, pemesan, divisi, peserta, ruang, berapa hari lalu, jam, durasi menit]; booking Admin Divisi dibuat oleh admin divisinya
   const past = [
-    ['Kick-off Proyek Digital', 'Arief Halim', 'PMO', 9, ['R1'], 1, 9, 120],
+    ['Kick-off Proyek Digital', 'Arief Halim', 'Manajemen', 9, ['R1'], 1, 9, 120],
+    ['Demo Produk – PT Sinar Logistik', 'Sari Anggraini', 'Sales', 6, ['R3'], 1, 10, 90],
     ['Sprint Review', 'Bima Prakoso', 'Engineering', 14, ['R1', 'R2'], 2, 14, 90],
     ['Training Onboarding', 'Dian Pertiwi', 'HR', 20, ['R6'], 3, 10, 180],
     ['Negosiasi Vendor', 'Hendra Wijaya', 'Finance', 5, ['R3'], 4, 11, 60],
-    ['Brainstorming Kampanye', 'Fitri Utami', 'Marketing', 7, ['R4'], 5, 13, 90],
+    ['Brainstorming Fitur Baru', 'Gilang Saputra', 'Product', 7, ['R4'], 5, 13, 90],
+    ['Design Review Infrastruktur', 'Bima Prakoso', 'Engineering', 8, ['R1'], 6, 10, 90],
+    ['Audit Internal Q4', 'Hendra Wijaya', 'Finance', 6, ['R2'], 6, 13, 120],
+    ['Interview Kandidat Finance Analyst', 'Dian Pertiwi', 'HR', 3, ['R5'], 7, 9, 60],
+    ['Follow-up Klien Kawasan', 'Sari Anggraini', 'Sales', 5, ['R3'], 8, 14, 60],
+    ['Retrospektif Sprint', 'Bima Prakoso', 'Engineering', 10, ['R4'], 9, 15, 60],
+    ['Rapat Pajak Tahunan', 'Hendra Wijaya', 'Finance', 7, ['R5'], 11, 10, 90],
+    ['Sosialisasi Kebijakan Cuti', 'Dian Pertiwi', 'HR', 25, ['R6'], 12, 13, 90],
+    ['Review Pipeline Penjualan', 'Sari Anggraini', 'Sales', 8, ['R4'], 13, 9, 60],
   ]
+  const divAdmins = new Set(['Bima Prakoso', 'Dian Pertiwi', 'Sari Anggraini', 'Hendra Wijaya'])
   for (const [title, booker, unit, attendees, rooms, daysAgo, hour, dur] of past) {
     const d = new Date(base)
     d.setDate(d.getDate() - daysAgo)
     d.setHours(hour, 0, 0, 0)
     const s = Math.round((d.getTime() - base) / 60000)
-    list.push(make({ title, booker, unit, attendees, rooms, s, e: s + dur, status: 'done', in: s + 1, out: s + dur - 3, method: daysAgo % 2 ? 'QR Code' : 'Face Recognition' }))
+    list.push(make({ title, booker, unit, attendees, rooms, s, e: s + dur, status: 'done', in: s + 1, out: s + dur - 3, method: daysAgo % 2 ? 'QR Code' : 'Face Recognition', createdBy: divAdmins.has(booker) ? booker : undefined }))
   }
   return list.sort((a, b) => T(b.startAt) - T(a.startAt))
 }
@@ -231,7 +244,18 @@ export function seedAssign(bookings, visitors) {
   const pool = visitors.filter((v) => v.status === 'approved' || v.status === 'checked_in').map((v) => v.id)
   const give = { 'Presentasi Klien – PT Maju Bersama': pool.slice(0, 2), 'Weekly Sync Engineering': pool.slice(2, 3) }
   const staff = { 'Weekly Sync Engineering': ['U09', 'U07'], 'Presentasi Klien – PT Maju Bersama': ['U10'], 'Interview Kandidat Backend': ['U08'] }
-  return bookings.map((b) => ({ ...b, visitorIds: give[b.title] ?? [], staffIds: staff[b.title] ?? [] }))
+  // booking yang sudah selesai: visitor yang berkunjung di hari yang sama (atau terdekat) dan karyawan divisinya ikut tercatat hadir
+  const used = new Set(Object.values(give).flat())
+  const past = visitors.filter((v) => v.checkInAt && v.checkOutAt)
+  const closest = (b) => [...past].filter((v) => !used.has(v.id)).sort((x, y) => Math.abs(T(x.checkInAt) - T(b.startAt)) - Math.abs(T(y.checkInAt) - T(b.startAt)))
+  return bookings.map((b) => {
+    if (b.status !== 'done' || staff[b.title] || give[b.title]) return { ...b, visitorIds: give[b.title] ?? [], staffIds: staff[b.title] ?? [] }
+    const vs = closest(b).slice(0, 1 + (b.attendees % 3))
+    vs.forEach((v) => used.add(v.id))
+    const staffIds = SEED_USERS.filter((u) => u.role === 'employee' && u.status === 'active' && u.unit === b.unit).slice(0, 2).map((u) => u.id)
+    const vEntries = Object.fromEntries(vs.map((v, i) => [v.id, { roomId: b.roomIds[0], inAt: new Date(T(b.startAt) + (3 + i) * 60_000).toISOString(), method: i % 2 ? 'Face Recognition' : 'QR Code', outAt: new Date(T(b.endAt) - 5 * 60_000).toISOString(), reason: null }]))
+    return { ...b, visitorIds: vs.map((v) => v.id), staffIds, vEntries }
+  })
 }
 
 // Pencarian ruang meeting: nama/lantai/fasilitas ruang, kegiatan, pemesan, ID booking, atau nama visitor yang di-assign
@@ -256,7 +280,7 @@ export const normalizeBookings = (list) =>
   )
 
 // Awalan rute menu Ruang Meeting sesuai peran (admin dan resepsionis memakai halaman yang sama)
-export const roomsBase = (role) => (role === 'admin' ? '/admin' : '/reception')
+export const roomsBase = (role) => (role === 'admin' ? '/admin' : role === 'division_admin' ? '/divisi' : '/reception')
 
 export const shiftDay = (key, d) => {
   const x = new Date(`${key}T12:00`)

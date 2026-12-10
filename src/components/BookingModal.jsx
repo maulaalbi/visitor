@@ -10,12 +10,13 @@ import { cx, dayKey, fmtTime } from '../lib/utils'
 const pad = (n) => String(n).padStart(2, '0')
 const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
 
-function blank(date) {
+function blank(date, me) {
   const d = new Date()
   d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0)
   const e = new Date(d.getTime() + 60 * 60_000)
   const sameDay = dayKey(d.toISOString()) === dayKey(e.toISOString())
-  return { title: '', bookerName: '', bookerEmail: '', unit: '', attendees: '', note: '', date: date ?? dayKey(d.toISOString()), start: hhmm(d), end: sameDay ? hhmm(e) : '23:59' }
+  const div = me?.role === 'division_admin'
+  return { title: '', bookerName: div ? me.name : '', bookerEmail: div ? me.email ?? '' : '', unit: div ? me.unit ?? '' : '', attendees: '', note: '', date: date ?? dayKey(d.toISOString()), start: hhmm(d), end: sameDay ? hhmm(e) : '23:59' }
 }
 
 function fromBooking(b) {
@@ -48,12 +49,13 @@ const Fold = ({ n, title, hint, count, open, onToggle, error, children }) => (
 
 // Satu form untuk membuat dan mengubah booking: kegiatan, waktu & ruang, dan visitor yang ikut.
 export default function BookingModal({ date, booking, onClose }) {
-  const { state, bookRoom, updateBooking } = useStore()
+  const { state, session, bookRoom, updateBooking } = useStore()
+  const lockUnit = session.role === 'division_admin'
   const toast = useToast()
   const edit = !!booking
   // setelah ada yang check-in, tanggal, jam mulai, dan ruang dikunci agar catatan masuk-keluar tetap benar
   const started = edit && Object.keys(booking.entries ?? {}).length > 0
-  const [f, setF] = useState(() => (edit ? fromBooking(booking) : blank(date)))
+  const [f, setF] = useState(() => (edit ? fromBooking(booking) : blank(date, session)))
   const [picked, setPicked] = useState(() => (edit ? booking.roomIds : []))
   const [visitorIds, setVisitorIds] = useState(() => (edit ? booking.visitorIds ?? [] : []))
   const [staffIds, setStaffIds] = useState(() => (edit ? booking.staffIds ?? [] : []))
@@ -184,7 +186,7 @@ export default function BookingModal({ date, booking, onClose }) {
           <Field label="Nama kegiatan" error={errors.title} className="sm:col-span-2"><Input value={f.title} onChange={set('title')} placeholder="mis. Weekly Sync Engineering" /></Field>
           <Field label="Nama pemesan" error={errors.bookerName}><Input value={f.bookerName} onChange={set('bookerName')} placeholder="Nama karyawan" /></Field>
           <Field label="Email pemesan" error={errors.bookerEmail}><Input type="email" value={f.bookerEmail} onChange={set('bookerEmail')} placeholder="nama@perusahaan.com" /></Field>
-          <Field label="Divisi (opsional)"><Input value={f.unit} onChange={set('unit')} placeholder="mis. Engineering" /></Field>
+          <Field label="Divisi (opsional)" hint={lockUnit ? 'Booking dibuat atas nama divisi Anda.' : undefined}><Input value={f.unit} onChange={set('unit')} placeholder="mis. Engineering" disabled={lockUnit} /></Field>
           <Field label="Jumlah peserta" error={errors.attendees}><Input type="number" min="1" value={f.attendees} onChange={set('attendees')} /></Field>
         </div>
       </div>
@@ -297,7 +299,7 @@ export default function BookingModal({ date, booking, onClose }) {
           <Field label="Nama kegiatan" error={errors.title} className="sm:col-span-2"><Input value={f.title} onChange={set('title')} placeholder="mis. Weekly Sync Engineering" /></Field>
           <Field label="Nama pemesan" error={errors.bookerName}><Input value={f.bookerName} onChange={set('bookerName')} placeholder="Nama karyawan" /></Field>
           <Field label="Email pemesan" error={errors.bookerEmail}><Input type="email" value={f.bookerEmail} onChange={set('bookerEmail')} placeholder="nama@perusahaan.com" /></Field>
-          <Field label="Divisi (opsional)"><Input value={f.unit} onChange={set('unit')} placeholder="mis. Engineering" /></Field>
+          <Field label="Divisi (opsional)" hint={lockUnit ? 'Booking dibuat atas nama divisi Anda.' : undefined}><Input value={f.unit} onChange={set('unit')} placeholder="mis. Engineering" disabled={lockUnit} /></Field>
           <Field label="Jumlah peserta" error={errors.attendees}><Input type="number" min="1" value={f.attendees} onChange={set('attendees')} /></Field>
         </div>
       </Section>

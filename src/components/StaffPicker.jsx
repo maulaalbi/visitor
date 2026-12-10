@@ -11,7 +11,7 @@ export default function StaffPicker({ value, onChange, cap }) {
   const full = value.length >= cap
 
   // karyawan aktif, ditambah yang sudah terpilih
-  const pool = useMemo(() => state.users.filter((u) => u.status === 'active' || value.includes(u.id)), [state.users, value])
+  const pool = useMemo(() => (state.allUsers ?? state.users).filter((u) => u.status === 'active' || value.includes(u.id)), [state.allUsers, state.users, value])
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase()
     return t ? pool.filter((u) => [u.name, u.unit, u.position, u.employeeId].some((x) => x?.toLowerCase().includes(t))) : pool
