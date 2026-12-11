@@ -70,6 +70,7 @@ export default function App() {
               <Route index element={<Dashboard />} />
               <Route path="visitors" element={<Visitors />} />
               <Route path="history" element={<HistoryPage />} />
+              <Route path="invitations" element={<Invitations />} />
               <Route path="staff-log" element={<StaffLog />} />
               <Route path="rooms" element={<RoomsPage />} />
               <Route path="rooms/day/:date" element={<RoomDayPage />} />

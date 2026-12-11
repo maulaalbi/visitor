@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, CalendarPlus, Check, ChevronDown, Lock, Save, Us
 import { Button, Field, Input, Modal, Textarea, useToast } from './ui'
 import VisitorPicker from './VisitorPicker'
 import StaffPicker from './StaffPicker'
+import GuestInvites, { checkGuests } from './GuestInvites'
 import { useStore } from '../lib/store'
 import { activeRooms, findConflicts, totalCapacity } from '../lib/rooms'
 import { cx, dayKey, fmtTime } from '../lib/utils'
@@ -59,6 +60,11 @@ export default function BookingModal({ date, booking, onClose }) {
   const [picked, setPicked] = useState(() => (edit ? booking.roomIds : []))
   const [visitorIds, setVisitorIds] = useState(() => (edit ? booking.visitorIds ?? [] : []))
   const [staffIds, setStaffIds] = useState(() => (edit ? booking.staffIds ?? [] : []))
+  // tamu baru yang diundang dari booking ini (belum terdaftar sebagai visitor)
+  const [guestRows, setGuestRows] = useState([])
+  const [openG, setOpenG] = useState(false)
+  const invited = edit ? state.invitations.filter((i) => i.bookingId === booking.id) : []
+  const pendingInv = invited.filter((i) => i.status === 'invited').length
   const [errors, setErrors] = useState({})
   const [step, setStep] = useState(0)
   const [openV, setOpenV] = useState(false)
@@ -89,7 +95,10 @@ export default function BookingModal({ date, booking, onClose }) {
     setF((x) => ({ ...x, date: dayKey(n.toISOString()), start: hhmm(n), end: dayKey(e.toISOString()) === dayKey(n.toISOString()) ? hhmm(e) : '23:59' }))
   }
 
-  const STEP_KEYS = [['title', 'bookerName', 'bookerEmail', 'attendees'], ['end', 'rooms'], ['visitors']]
+  const STEP_KEYS = [['title', 'bookerName', 'bookerEmail', 'attendees'], ['end', 'rooms'], ['visitors', 'guests']]
+  const guestCheck = checkGuests(guestRows, state.allVisitors ?? state.visitors)
+  const guests = guestCheck.guests
+  const people = visitorIds.length + staffIds.length + guests.length + pendingInv
   const check = () => {
     const e = {}
     if (!f.title.trim()) e.title = 'Isi nama kegiatan.'
@@ -100,7 +109,8 @@ export default function BookingModal({ date, booking, onClose }) {
     else if (endAt.getTime() <= Date.now()) e.end = 'Jam selesai sudah lewat.'
     if (!rooms.length) e.rooms = 'Pilih minimal satu ruang yang tersedia.'
     else if (cap < need) e.rooms = `Kapasitas ${cap} orang belum cukup untuk ${need} peserta. Tambah ruang lain.`
-    if (visitorIds.length + staffIds.length > cap) e.visitors = `Visitor dan karyawan (${visitorIds.length + staffIds.length}) melebihi kapasitas ${cap}. Kurangi yang ikut atau tambah ruang.`
+    if (Object.keys(guestCheck.errors).length) e.guests = 'Lengkapi data tamu undangan yang ditandai merah.'
+    if (people > cap) e.visitors = `Visitor, karyawan, dan tamu undangan (${people}) melebihi kapasitas ${cap}. Kurangi yang ikut atau tambah ruang.`
     return e
   }
 
@@ -121,14 +131,14 @@ export default function BookingModal({ date, booking, onClose }) {
     }
     const data = {
       title: f.title.trim(), bookerName: f.bookerName.trim(), bookerEmail: f.bookerEmail.trim(), unit: f.unit.trim() || '-',
-      attendees: need, roomIds: rooms, startAt: startAt.toISOString(), endAt: endAt.toISOString(), note: f.note.trim(), visitorIds, staffIds,
+      attendees: need, roomIds: rooms, startAt: startAt.toISOString(), endAt: endAt.toISOString(), note: f.note.trim(), visitorIds, staffIds, guests,
     }
     if (edit) {
       updateBooking(booking.id, data)
-      toast('Booking diperbarui.')
+      toast(guests.length ? `Booking diperbarui. Undangan dikirim ke ${guests.length} tamu (QR lewat email, pengingat lewat WhatsApp).` : 'Booking diperbarui.')
     } else {
       bookRoom(data)
-      toast(`Booking dibuat. Konfirmasi dan QR dikirim ke ${f.bookerEmail}.`)
+      toast(`Booking dibuat. QR dikirim ke ${f.bookerEmail}${guests.length ? `, undangan ke ${guests.length} tamu (QR lewat email, pengingat lewat WhatsApp)` : ''}.`)
     }
     onClose()
   }
@@ -136,15 +146,25 @@ export default function BookingModal({ date, booking, onClose }) {
   const stepTitles = ['Kegiatan', 'Waktu dan ruang', 'Peserta']
   const pickers = (
     <>
+      {/* undang tamu di paling atas supaya tombol Tambah tamu tidak perlu di-scroll */}
+      <div className="mb-5 border-b border-line pb-5">
+        <GuestInvites
+          title={<p className="text-sm font-bold text-ink">Undang tamu baru <span className="text-xs font-normal text-ink-3">(opsional · tamu yang belum terdaftar)</span></p>}
+          value={guestRows}
+          onChange={setGuestRows}
+          errors={errors.guests ? guestCheck.errors : {}}
+        />
+        {errors.guests && <p className="mt-2 text-xs font-medium text-bad">{errors.guests}</p>}
+      </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <div>
           <p className="mb-2 text-sm font-bold text-ink">Visitor yang ikut <span className="text-xs font-normal text-ink-3">(opsional)</span></p>
-          <VisitorPicker value={visitorIds} onChange={setVisitorIds} cap={Math.max(cap - staffIds.length, visitorIds.length) || 1} />
+          <VisitorPicker value={visitorIds} onChange={setVisitorIds} cap={Math.max(cap - staffIds.length - guests.length, visitorIds.length) || 1} />
           {!rooms.length && <p className="mt-2 text-xs text-ink-3">Pilih ruang dulu agar batas jumlah yang ikut diketahui.</p>}
         </div>
         <div>
           <p className="mb-2 text-sm font-bold text-ink">Karyawan yang ikut <span className="text-xs font-normal text-ink-3">(opsional)</span></p>
-          <StaffPicker value={staffIds} onChange={setStaffIds} cap={Math.max(cap - visitorIds.length, staffIds.length) || 1} />
+          <StaffPicker value={staffIds} onChange={setStaffIds} cap={Math.max(cap - visitorIds.length - guests.length, staffIds.length) || 1} />
             <p className="mt-2 text-xs text-ink-3">Hanya karyawan yang dipilih di sini yang bisa tap kartu masuk ke ruang ini.</p>
         </div>
       </div>
@@ -376,8 +396,12 @@ export default function BookingModal({ date, booking, onClose }) {
         <StaffPicker value={staffIds} onChange={setStaffIds} cap={Math.max(cap - visitorIds.length, staffIds.length) || 1} />
         <p className="mt-2 text-xs text-ink-3">Hanya karyawan yang dipilih di sini yang bisa tap kartu masuk ke ruang ini.</p>
       </Fold>
+      <Fold n="5" title="Tamu undangan" hint="(tamu yang belum terdaftar)" count={invited.length + guests.length} open={openG || !!errors.guests} onToggle={() => setOpenG((o) => !o)} error={!!errors.guests}>
+        <GuestInvites value={guestRows} onChange={setGuestRows} errors={errors.guests ? guestCheck.errors : {}} existing={invited} />
+        {errors.guests && <p className="mt-2 text-xs font-medium text-bad">{errors.guests}</p>}
+      </Fold>
       {errors.visitors && <p className="mt-2 text-xs font-medium text-bad">{errors.visitors}</p>}
-      <p className="mt-2 text-xs text-ink-3">Visitor dan karyawan bersama tidak boleh melebihi kapasitas ruang. Bisa diisi atau diubah nanti.</p>
+      <p className="mt-2 text-xs text-ink-3">Visitor, karyawan, dan tamu undangan bersama tidak boleh melebihi kapasitas ruang. Bisa diisi atau diubah nanti.</p>
 
       <Field label="Catatan (opsional)" className="mt-5"><Textarea value={f.note} onChange={set('note')} className="min-h-16" placeholder="mis. butuh konsumsi atau susunan kursi" /></Field>
       <p className="mt-3 text-xs text-ink-3">Ruang hanya bisa di-check-in <b className="text-ink-2">mulai jam mulai</b>, tidak boleh lebih awal.</p>

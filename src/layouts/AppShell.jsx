@@ -13,6 +13,7 @@ const NAV = {
   division_admin: [
     { to: '/divisi', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/divisi/rooms', label: 'Ruang Meeting', icon: DoorOpen },
+    { to: '/divisi/invitations', label: 'Tamu Undangan', icon: MailPlus },
     { to: '/divisi/history', label: 'Riwayat', icon: History },
     { to: '/divisi/visitors', label: 'Master Visitor', icon: Users },
     { to: '/divisi/staff-log', label: 'Log Karyawan', icon: IdCard },

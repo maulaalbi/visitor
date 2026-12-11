@@ -8,7 +8,7 @@ import { fmtDateTime, fmtTime } from '../lib/utils'
 const COPY = {
   'guest-invite': (i) => ({
     heading: 'Undangan kunjungan ke JIEP Ecogreen',
-    body: `Halo ${i.name}, Anda diundang berkunjung ke JIEP Ecogreen Industrial Estate. Simpan QR code ini dan tunjukkan kepada petugas saat tiba. Petugas akan mencocokkan QR code dan email Anda sebelum mendaftarkan kunjungan.`,
+    body: `Halo ${i.name}, Anda diundang berkunjung ke JIEP Ecogreen Industrial Estate. Simpan QR code ini. Saat tiba, tunjukkan ke resepsionis untuk melengkapi data diri Anda. Setelah itu, QR code yang sama dipakai untuk check-in dan check-out di gate.`,
     cta: null,
     qr: true,
   }),
@@ -32,9 +32,9 @@ const COPY = {
   }),
   'admin-arrived': (v) => ({
     heading: `${v.name} sudah tiba di lobby`,
-    body: `${v.name} (${v.company}) telah check-in via ${v.checkInMethod} pada ${fmtDateTime(v.checkInAt)}.`,
+    body: `${v.name} (${v.company}) telah check-in via ${v.checkInMethod} pada ${fmtDateTime(v.checkInAt)}. QR code visitor yang dipakai untuk check-in dan check-out:`,
     cta: null,
-    qr: false,
+    qr: true,
   }),
 }
 
@@ -73,6 +73,11 @@ export default function EmailPreview({ mail, visitor, booking, invitation, onClo
               <>
                 <p className="flex items-center gap-2"><CalendarClock className="size-4 text-blue" aria-hidden /> {fmtDateTime(booking.startAt)} – {fmtTime(booking.endAt)}</p>
                 <p className="flex items-center gap-2"><MapPin className="size-4 text-blue" aria-hidden /> {roomNames(booking.roomIds)}</p>
+              </>
+            ) : isInv && booking ? (
+              <>
+                <p className="flex items-center gap-2"><CalendarClock className="size-4 text-blue" aria-hidden /> {booking.title} · {fmtDateTime(booking.startAt)} – {fmtTime(booking.endAt)}</p>
+                <p className="flex items-center gap-2"><MapPin className="size-4 text-blue" aria-hidden /> {roomNames(booking.roomIds)} · lapor ke resepsionis lobby</p>
               </>
             ) : isInv ? (
               <>

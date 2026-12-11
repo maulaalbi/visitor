@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Clock, FileSpreadsheet, FileText, LogIn, LogOut, Pencil, Search, X } from 'lucide-react'
+import { Clock, FileSpreadsheet, FileText, LogIn, LogOut, MessageCircle, Pencil, Search, X } from 'lucide-react'
 import { Avatar, Badge, Button, Modal, useToast } from './ui'
 import BookingModal from './BookingModal'
 import CheckoutReasonModal from './CheckoutReasonModal'
 import QR from './QR'
+import WaPreview from './WaPreview'
 import { QRDownload } from './QRTools'
 import { useStore } from '../lib/store'
 import { exportAttendance } from '../lib/export'
@@ -18,8 +19,10 @@ export default function BookingDetailModal({ bookingId, now, onClose }) {
   const [editing, setEditing] = useState(false)
   const [q, setQ] = useState('')
   const [out, setOut] = useState(null) // { roomId }
+  const [chat, setChat] = useState(null)
   const b = state.bookings.find((x) => x.id === bookingId)
   if (!b) return null
+  const guests = state.invitations.filter((i) => i.bookingId === b.id)
   const method = session.role === 'admin' ? 'Manual (admin)' : 'Manual (resepsionis)'
   const st = effectiveStatus(b, now)
   // Admin Divisi: ubah dan batalkan hanya untuk booking divisinya; check-in manual tetap oleh petugas
@@ -111,13 +114,33 @@ export default function BookingDetailModal({ bookingId, now, onClose }) {
             })}
           </ul>
         </div>
+        {guests.length > 0 && (
+          <div className="mt-4">
+            <p className="mb-2 text-xs font-semibold text-ink-3">Tamu undangan · {guests.filter((i) => i.status === 'registered').length} dari {guests.length} sudah terdaftar</p>
+            <ul className="space-y-1.5">
+              {guests.map((i) => {
+                const m = (state.wa ?? []).find((w) => w.invitationId === i.id)
+                return (
+                  <li key={i.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-line p-2.5 text-sm">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold text-ink">{i.name}</span>
+                      <span className="block truncate text-xs text-ink-3">{i.email}{i.phone ? ` · WA ${i.phone}` : ''}</span>
+                    </span>
+                    <Badge tone={i.status === 'registered' ? 'ok' : i.status === 'cancelled' ? 'muted' : 'info'}>{i.status === 'registered' ? 'Terdaftar' : i.status === 'cancelled' ? 'Dibatalkan' : 'Menunggu kedatangan'}</Badge>
+                    {m && <button onClick={() => setChat(m)} className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#008069] hover:underline"><MessageCircle className="size-3.5" aria-hidden />Pesan WA</button>}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
         </div>
         <div>
         <div>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold text-ink-3">Kehadiran · hadir {att.present} dari {att.total}</p>
             <span className="flex items-center gap-3">
-              {live && <button onClick={() => setEditing(true)} className="cursor-pointer text-xs font-semibold text-blue hover:underline">Tambah / ubah visitor &amp; karyawan</button>}
+              {live && <button onClick={() => setEditing(true)} className="cursor-pointer text-xs font-semibold text-blue hover:underline">Tambah / ubah peserta &amp; undang tamu</button>}
               <button onClick={() => { exportAttendance(b, att, 'excel'); toast('File Excel diunduh.') }} className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-blue hover:underline"><FileSpreadsheet className="size-3.5" aria-hidden />Excel</button>
               <button onClick={() => { exportAttendance(b, att, 'pdf'); toast('File PDF diunduh.') }} className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-blue hover:underline"><FileText className="size-3.5" aria-hidden />PDF</button>
             </span>
@@ -157,6 +180,7 @@ export default function BookingDetailModal({ bookingId, now, onClose }) {
       </Modal>
 
       {editing && <BookingModal booking={b} onClose={() => setEditing(false)} />}
+      <WaPreview msg={chat} invitation={chat && guests.find((i) => i.id === chat.invitationId)} booking={b} onClose={() => setChat(null)} />
       <CheckoutReasonModal
         visitor={out && { name: `${b.title} (${roomNames([out.roomId])})` }}
         onClose={() => setOut(null)}

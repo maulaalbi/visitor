@@ -21,6 +21,7 @@ function initialState() {
     audit: mergeAudit(buildSeedAudit(visitors), extra.audit),
     emails: extra.emails,
     invitations: [],
+    wa: [],
     notifications: [],
     nextVisitorNo: visitors.length + 1,
     bookings,
@@ -39,7 +40,8 @@ const mergeUsers = (saved = []) => [
 
 function load() {
   const s = load0()
-  return { ...s, invitations: s.invitations ?? [] }
+  // QR undangan memakai format QR visitor (OCV-) supaya satu QR dipakai dari undangan sampai check-in
+  return { ...s, invitations: (s.invitations ?? []).map((i) => ({ ...i, qr: qrPayload(i.token) })), wa: s.wa ?? [] }
 }
 
 function load0() {
@@ -81,6 +83,38 @@ function email(kind, to, toName, subject, visitor, extra = {}) {
   return { id: uid('E'), at: nowIso(), kind, to, toName, subject, visitorId: visitor?.id ?? null, ...extra }
 }
 
+// Pesan WhatsApp (simulasi blast WA); disimpan seperti email supaya bisa dipratinjau
+function waMsg(kind, to, toName, extra = {}) {
+  return { id: uid('W'), at: nowIso(), kind, to, toName, ...extra }
+}
+
+// Buat undangan tamu (dari menu Tamu Undangan atau dari form booking): QR dikirim ke email dan, bila ada nomor, ke WhatsApp.
+function addInvites(state, guests, actor, booking = null) {
+  let no = state.invitations.reduce((m, i) => Math.max(m, Number(i.id.slice(4)) || 0), 0)
+  const invitations = []
+  const emails = []
+  const wa = []
+  const audit = []
+  for (const g of guests) {
+    const token = randomToken()
+    const inv = {
+      id: `INV-${String(++no).padStart(4, '0')}`, name: g.name, email: g.email, phone: g.phone ?? '', note: g.note ?? (booking ? booking.title : ''), token, qr: qrPayload(token), status: 'invited',
+      bookingId: booking?.id ?? null, unit: booking?.unit ?? null, createdAt: nowIso(), createdBy: actor.name, visitorId: null, registeredAt: null, registeredBy: null,
+    }
+    invitations.push(inv)
+    emails.push(email('guest-invite', inv.email, inv.name, booking ? `Undangan kegiatan ${booking.title} – QR Code` : 'Undangan kunjungan ke JIEP Ecogreen – QR Code', null, { invitationId: inv.id, bookingId: inv.bookingId }))
+    if (inv.phone) wa.push(waMsg('guest-invite', inv.phone, inv.name, { invitationId: inv.id, bookingId: inv.bookingId }))
+    audit.push(auditEntry(actor, booking ? 'Undang tamu dari booking' : 'Tambah tamu undangan', `${inv.id} · ${inv.name} (${inv.email}${inv.phone ? `, WA ${inv.phone}` : ''})${booking ? ` · ${booking.id}` : ''}`))
+  }
+  return {
+    ...state,
+    invitations: [...invitations.reverse(), ...state.invitations],
+    emails: [...emails.reverse(), ...state.emails],
+    wa: [...wa.reverse(), ...state.wa],
+    audit: [...audit.reverse(), ...state.audit],
+  }
+}
+
 // Admin Divisi hanya boleh membuat, mengubah, dan membatalkan booking divisinya; aksi ubah data lain ditolak.
 const DIVISION_ALLOWED = new Set(['room-book', 'room-update', 'room-cancel', 'notif-read', 'login-log'])
 
@@ -105,7 +139,8 @@ function scopeState(state, unit) {
     emails: state.emails.filter((m) => (m.visitorId && vSet.has(m.visitorId)) || (m.bookingId && bSet.has(m.bookingId))),
     // audit: dilakukan oleh orang divisi ini, atau menyebut visitor/booking divisi ini
     audit: state.audit.filter((a) => names.has(a.user) || (a.detail?.match(/(VIS|BK)-\d+/g) ?? []).some((id) => vSet.has(id) || bSet.has(id))),
-    invitations: [],
+    invitations: state.invitations.filter((i) => i.bookingId && bSet.has(i.bookingId)),
+    wa: state.wa.filter((m) => m.bookingId && bSet.has(m.bookingId)),
     allVisitors: state.visitors,
     allUsers: state.users,
     allStaffLog: state.staffLog,
@@ -134,7 +169,9 @@ function reducer(state, action) {
       const invId = data.invitationId ?? null
       delete data.invitationId
       const { actor } = action
-      const token = randomToken()
+      // tamu undangan memakai token dari undangan: QR di email undangan langsung jadi QR check-in
+      const inv = invId ? state.invitations.find((i) => i.id === invId) : null
+      const token = inv?.token ?? randomToken()
       const v = {
         id: `VIS-${String(state.nextVisitorNo).padStart(4, '0')}`,
         ...data,
@@ -151,28 +188,27 @@ function reducer(state, action) {
         rejectReason: null,
       }
       const mail = email('visitor-qr', v.email, v.name, 'Pendaftaran kunjungan Anda – QR Code check-in', v)
+      // tamu undangan dari booking otomatis menjadi peserta booking tersebut
+      const joinB = inv?.bookingId && state.bookings.find((b) => b.id === inv.bookingId && (b.status === 'booked' || b.status === 'in_use'))
       return {
         ...state,
         nextVisitorNo: state.nextVisitorNo + 1,
         visitors: [v, ...state.visitors],
+        bookings: joinB ? state.bookings.map((b) => (b.id === joinB.id ? { ...b, visitorIds: [...(b.visitorIds ?? []), v.id] } : b)) : state.bookings,
         invitations: state.invitations.map((i) => (i.id === invId ? { ...i, status: 'registered', visitorId: v.id, registeredAt: nowIso(), registeredBy: actor.name } : i)),
-        emails: [mail, ...state.emails],
+        emails: inv ? state.emails : [mail, ...state.emails],
         audit: [auditEntry(actor, invId ? 'Registrasi visitor dari tamu undangan' : 'Registrasi visitor', `${v.id} · ${v.name} (${v.company})${invId ? ` · ${invId}` : ''}`), ...state.audit],
       }
     }
     case 'invite-create': {
-      const { name, email: to, note } = action.data
-      const { actor } = action
-      const token = randomToken()
-      const inv = { id: `INV-${String(state.invitations.length + 1).padStart(4, '0')}`, name, email: to, note: note ?? '', token, qr: `INV-${token}`, status: 'invited', createdAt: nowIso(), createdBy: actor.name, visitorId: null, registeredAt: null, registeredBy: null }
-      const mail = email('guest-invite', to, name, 'Undangan kunjungan ke JIEP Ecogreen – QR Code', null, { invitationId: inv.id })
-      return { ...state, invitations: [inv, ...state.invitations], emails: [mail, ...state.emails], audit: [auditEntry(actor, 'Tambah tamu undangan', `${inv.id} · ${name} (${to})`), ...state.audit] }
+      return addInvites(state, [{ ...action.data, note: action.data.note ?? '' }], action.actor)
     }
     case 'invite-resend': {
       const i = state.invitations.find((x) => x.id === action.id)
       if (!i || i.status !== 'invited') return state
-      const mail = email('guest-invite', i.email, i.name, 'Undangan kunjungan ke JIEP Ecogreen – QR Code', null, { invitationId: i.id })
-      return { ...state, emails: [mail, ...state.emails], audit: [auditEntry(action.actor, 'Kirim ulang undangan', `${i.id} · ${i.name}`), ...state.audit] }
+      const mail = email('guest-invite', i.email, i.name, 'Undangan kunjungan ke JIEP Ecogreen – QR Code', null, { invitationId: i.id, bookingId: i.bookingId ?? null })
+      const chat = i.phone ? [waMsg('guest-invite', i.phone, i.name, { invitationId: i.id, bookingId: i.bookingId ?? null })] : []
+      return { ...state, emails: [mail, ...state.emails], wa: [...chat, ...state.wa], audit: [auditEntry(action.actor, 'Kirim ulang undangan', `${i.id} · ${i.name}`), ...state.audit] }
     }
     case 'invite-cancel': {
       const i = state.invitations.find((x) => x.id === action.id)
@@ -295,7 +331,8 @@ function reducer(state, action) {
     }
     case 'room-book': {
       const { actor } = action
-      const data = actor.role === 'division_admin' ? { ...action.data, unit: actor.unit } : action.data
+      const { guests = [], ...rest } = action.data
+      const data = actor.role === 'division_admin' ? { ...rest, unit: actor.unit } : rest
       const token = randomToken()
       const no = state.bookings.reduce((m, b) => Math.max(m, Number(b.id.slice(3))), 0) + 1
       const b = {
@@ -315,13 +352,14 @@ function reducer(state, action) {
         entries: {},
       }
       const mail = email('room-booked', b.bookerEmail, b.bookerName, `Booking ruang meeting dikonfirmasi: ${b.title}`, null, { bookingId: b.id })
-      return {
+      const booked = {
         ...state,
         bookings: [b, ...state.bookings],
         emails: [mail, ...state.emails],
         notifications: [{ id: uid('N'), at: nowIso(), read: false, tone: 'info', text: `Booking ruang baru: ${b.title} (${roomNames(b.roomIds)}) ${fmtTime(b.startAt)}`, bookingId: b.id }, ...state.notifications],
         audit: [auditEntry(actor, 'Booking ruang meeting', `${b.id} · ${b.title} — ${roomNames(b.roomIds)}, ${fmtDate(b.startAt)} ${fmtTime(b.startAt)}–${fmtTime(b.endAt)}`), ...state.audit],
       }
+      return guests.length ? addInvites(booked, guests, actor, b) : booked
     }
     case 'room-master-save': {
       const { room, actor } = action
@@ -353,7 +391,8 @@ function reducer(state, action) {
       return { ...state, rooms: state.rooms.filter((x) => x.id !== id), audit: [auditEntry(actor, 'Hapus master ruang', r.name), ...state.audit] }
     }
     case 'room-update': {
-      const { id, patch, actor } = action
+      const { id, actor } = action
+      const { guests = [], ...patch } = action.patch
       const b = state.bookings.find((x) => x.id === id)
       if (!b || (b.status !== 'booked' && b.status !== 'in_use')) return state
       const p = { ...patch }
@@ -368,12 +407,13 @@ function reducer(state, action) {
       if ((next.visitorIds ?? []).length + (next.staffIds ?? []).length > totalCapacity(next.roomIds)) return state
       const LABEL = { title: 'kegiatan', bookerName: 'pemesan', bookerEmail: 'email', unit: 'divisi', attendees: 'peserta', note: 'catatan', roomIds: 'ruang', startAt: 'jam mulai', endAt: 'jam selesai', visitorIds: 'visitor', staffIds: 'karyawan' }
       const changed = Object.keys(p).filter((k) => JSON.stringify(p[k]) !== JSON.stringify(b[k])).map((k) => LABEL[k] ?? k)
-      if (!changed.length) return state
-      return {
+      if (!changed.length) return guests.length ? addInvites(state, guests, actor, b) : state
+      const updated = {
         ...state,
         bookings: state.bookings.map((x) => (x.id === id ? next : x)),
         audit: [auditEntry(actor, 'Ubah booking ruang', `${b.id} · ${b.title} — ${changed.join(', ')}`), ...state.audit],
       }
+      return guests.length ? addInvites(updated, guests, actor, next) : updated
     }
     case 'room-cancel': {
       const { id, actor } = action
@@ -382,6 +422,8 @@ function reducer(state, action) {
       return {
         ...state,
         bookings: state.bookings.map((x) => (x.id === id ? { ...x, status: 'cancelled' } : x)),
+        // undangan tamu yang belum datang ikut dibatalkan
+        invitations: state.invitations.map((i) => (i.bookingId === id && i.status === 'invited' ? { ...i, status: 'cancelled' } : i)),
         audit: [auditEntry(actor, 'Batalkan booking ruang', `${b.id} · ${b.title}`), ...state.audit],
       }
     }
@@ -498,6 +540,8 @@ function reducer(state, action) {
       return { ...state, audit: [auditEntry(action.actor, 'Login', `Masuk sebagai ${ROLE_LABEL[action.actor.role]}`), ...state.audit] }
     case 'notif-read':
       return { ...state, notifications: state.notifications.map((n) => ({ ...n, read: true })) }
+    case 'hydrate':
+      return action.state
     case 'reset':
       return initialState()
     default:
@@ -520,6 +564,13 @@ export function StoreProvider({ children }) {
       /* penyimpanan penuh (mis. banyak foto) - demo tetap jalan */
     }
   }, [state])
+
+  // tab lain (mis. Gate dan Resepsionis dibuka bersamaan) mengubah data: muat ulang supaya QR yang baru didaftarkan langsung dikenali
+  useEffect(() => {
+    const onStorage = (e) => e.key === KEY && e.newValue && dispatch({ type: 'hydrate', state: load() })
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
 
   const login = useCallback((role, userId) => {
     const u = SEED_USERS.find((x) => (userId ? x.id === userId : x.role === role) && x.status === 'active')

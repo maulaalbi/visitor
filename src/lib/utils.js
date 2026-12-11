@@ -76,3 +76,10 @@ export const randomToken = (len = 8) => {
 }
 
 export const qrPayload = (token) => `OCV-${token}`
+
+// Nomor WhatsApp: simpan angka saja, tampilkan dengan kode negara (08xx -> +62 8xx)
+export const waDigits = (p) => (p ?? '').replace(/\D/g, '').replace(/^0/, '62')
+export const fmtWa = (p) => {
+  const d = waDigits(p)
+  return d ? `+${d.slice(0, 2)} ${d.slice(2, 5)}-${d.slice(5, 9)}-${d.slice(9)}`.replace(/-$/, '') : '-'
+}

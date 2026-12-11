@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Bell, Mail } from 'lucide-react'
+import { Bell, Mail, MessageCircle } from 'lucide-react'
 import { Badge, Card, CardHeader, EmptyState, PageHeader } from '../../components/ui'
 import EmailPreview from '../../components/EmailPreview'
+import WaPreview from '../../components/WaPreview'
 import { useStore } from '../../lib/store'
-import { fmtDateTime, timeAgo } from '../../lib/utils'
+import { cx, fmtDateTime, fmtWa, timeAgo } from '../../lib/utils'
 
 const KIND = {
   'guest-invite': { label: 'Undangan → tamu', tone: 'info' },
@@ -17,17 +18,50 @@ const KIND = {
 export default function Emails() {
   const { state } = useStore()
   const [sel, setSel] = useState(null)
+  const [tab, setTab] = useState('email')
+  const [chat, setChat] = useState(null)
+  const wa = state.wa ?? []
   const visitor = sel && state.visitors.find((v) => v.id === sel.visitorId)
   const booking = sel && state.bookings.find((b) => b.id === sel.bookingId)
   const invitation = sel && state.invitations.find((i) => i.id === sel.invitationId)
 
   return (
     <>
-      <PageHeader title="Email & Notifikasi" subtitle="Semua email otomatis dan notifikasi yang dihasilkan sistem selama demo." />
+      <PageHeader title="Email & Notifikasi" subtitle="Semua email, pesan WhatsApp, dan notifikasi otomatis yang dihasilkan sistem selama demo." />
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <Card className="overflow-hidden">
-          <CardHeader title="Kotak keluar email" subtitle="Klik untuk melihat pratinjau." />
-          {state.emails.length === 0 ? (
+          <CardHeader title="Kotak keluar" subtitle="Klik untuk melihat pratinjau." />
+          <div className="flex gap-1.5 border-b border-line px-5 pb-3">
+            {[['email', 'Email', Mail, state.emails.length], ['wa', 'WhatsApp', MessageCircle, wa.length]].map(([k, l, Icon, n]) => (
+              <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={cx('inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition', tab === k ? 'border-blue bg-blue text-white' : 'border-line-2 bg-white text-ink-2 hover:border-blue hover:text-blue')}>
+                <Icon className="size-4" aria-hidden /> {l} <span className={cx('text-xs', tab === k ? 'text-white/80' : 'text-ink-3')}>{n}</span>
+              </button>
+            ))}
+          </div>
+          {tab === 'wa' ? (
+            wa.length === 0 ? (
+              <EmptyState icon={MessageCircle} title="Belum ada pesan WhatsApp" text="Pesan WhatsApp dikirim saat tamu diundang dengan nomor WhatsApp, misalnya dari form booking ruang." />
+            ) : (
+              <ul className="divide-y divide-[#e9f1ec]">
+                {wa.map((m) => {
+                  const inv = state.invitations.find((i) => i.id === m.invitationId)
+                  const b = m.bookingId && state.bookings.find((x) => x.id === m.bookingId)
+                  return (
+                    <li key={m.id}>
+                      <button onClick={() => setChat(m)} className="flex w-full cursor-pointer items-start gap-3 px-5 py-3.5 text-left transition hover:bg-[#f4f9f6]">
+                        <MessageCircle className="mt-0.5 size-4 shrink-0 text-[#008069]" aria-hidden />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-semibold text-ink">Undangan{b ? ` kegiatan ${b.title}` : ' kunjungan'} – cek email</span>
+                          <span className="block truncate text-xs text-ink-3">Kepada {m.toName} · {fmtWa(m.to)} · {fmtDateTime(m.at)}</span>
+                        </span>
+                        <Badge tone={inv?.status === 'registered' ? 'ok' : 'info'}>{inv?.status === 'registered' ? 'Tamu terdaftar' : 'Undangan → tamu'}</Badge>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )
+          ) : state.emails.length === 0 ? (
             <EmptyState icon={Mail} title="Belum ada email terkirim" text="Email dibuat otomatis saat visitor didaftarkan atau check-in. Coba alurnya sebagai Resepsionis dan Gate." />
           ) : (
             <ul className="divide-y divide-[#e9f1ec]">
@@ -64,6 +98,7 @@ export default function Emails() {
         </Card>
       </div>
       <EmailPreview mail={sel} visitor={visitor} booking={booking} invitation={invitation} onClose={() => setSel(null)} />
+      <WaPreview msg={chat} invitation={chat && state.invitations.find((i) => i.id === chat.invitationId)} booking={chat?.bookingId && state.bookings.find((b) => b.id === chat.bookingId)} onClose={() => setChat(null)} />
     </>
   )
 }

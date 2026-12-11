@@ -292,10 +292,14 @@ export default function RoomKiosk() {
       if (!u) return fail('QR karyawan tidak dikenali', 'Kode tidak ditemukan. Silakan hubungi admin.')
       return out ? staffLeave(u, 'QR Code') : staffEnter(u, 'QR Code')
     }
-    if (t.startsWith('OCV')) {
-      const tok = t.replace(/^OCV-?/, '')
+    if (t.startsWith('OCV') || t.startsWith('INV')) {
+      const tok = t.replace(/^(OCV|INV)-?/, '')
       const v = state.visitors.find((x) => x.token === tok)
-      if (!v) return fail('QR visitor tidak dikenali', 'Kode tidak ditemukan. Silakan hubungi resepsionis.')
+      if (!v) {
+        const inv = state.invitations.find((x) => x.token === tok && x.status === 'invited')
+        if (inv) return fail('Lengkapi data di resepsionis', `QR undangan ${inv.name} belum aktif. Silakan lengkapi data di resepsionis dan check-in di gate utama dulu.`)
+        return fail('QR visitor tidak dikenali', 'Kode tidak ditemukan. Silakan hubungi resepsionis.')
+      }
       const live = (x) => x.status === 'booked' || x.status === 'in_use'
       const mine = state.bookings.filter((x) => (x.visitorIds ?? []).includes(v.id))
       const b = mine.find((x) => x.roomIds.includes(roomId) && (out ? visitorInside(x, v.id, roomId) : live(x) && new Date(x.endAt).getTime() > now)) ?? mine.find(live)

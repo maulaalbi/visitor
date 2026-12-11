@@ -281,10 +281,15 @@ export default function Kiosk() {
       if (!u) return fail('QR karyawan tidak dikenali', 'Kode tidak ditemukan. Silakan hubungi admin.')
       return staffAction(u, 'QR Code')
     }
-    const c = raw.trim().toUpperCase().replace(/^OCV-?/, '')
+    // QR undangan lama berawalan INV-, tokennya sama dengan QR visitor
+    const c = raw.trim().toUpperCase().replace(/^(OCV|INV)-?/, '')
     if (!c) return
     const v = state.visitors.find((x) => x.token === c)
-    if (!v) return fail('QR code tidak dikenali', 'Kode tidak ditemukan. Silakan hubungi resepsionis.')
+    if (!v) {
+      const inv = state.invitations.find((x) => x.token === c && x.status === 'invited')
+      if (inv) return fail('Lengkapi data di resepsionis', `QR undangan ${inv.name} belum aktif. Silakan menuju meja resepsionis untuk melengkapi data, lalu scan QR yang sama di sini.`)
+      return fail('QR code tidak dikenali', 'Kode tidak ditemukan. Silakan hubungi resepsionis.')
+    }
     if (out) {
       if (v.status !== 'checked_in') return fail('Tidak bisa check-out', `${v.name} belum check-in atau sudah check-out. Silakan hubungi resepsionis.`)
       return finishCheckOut(v, 'QR Code')
