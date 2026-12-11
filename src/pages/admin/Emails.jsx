@@ -13,6 +13,14 @@ const KIND = {
   'visitor-rejected': { label: 'Penolakan → visitor', tone: 'bad' },
   'admin-arrived': { label: 'Visitor tiba → admin', tone: 'info' },
   'room-booked': { label: 'Booking ruang → pemesan', tone: 'ok' },
+  'meeting-invite': { label: 'Undangan meeting → visitor', tone: 'info' },
+  'meeting-staff': { label: 'Jadwal meeting → karyawan', tone: 'info' },
+}
+
+const WA_KIND = {
+  'guest-invite': { label: 'Undangan → tamu', tone: 'info' },
+  'meeting-invite': { label: 'Undangan meeting → visitor', tone: 'info' },
+  'meeting-staff': { label: 'Jadwal meeting → karyawan', tone: 'info' },
 }
 
 export default function Emails() {
@@ -24,6 +32,10 @@ export default function Emails() {
   const visitor = sel && state.visitors.find((v) => v.id === sel.visitorId)
   const booking = sel && state.bookings.find((b) => b.id === sel.bookingId)
   const invitation = sel && state.invitations.find((i) => i.id === sel.invitationId)
+  const allVisitors = state.allVisitors ?? state.visitors
+  const allUsers = state.allUsers ?? state.users
+  const user = sel?.userId && allUsers.find((u) => u.id === sel.userId)
+  const chatPerson = chat && (chat.visitorId ? allVisitors.find((v) => v.id === chat.visitorId) : chat.userId ? allUsers.find((u) => u.id === chat.userId) : null)
 
   return (
     <>
@@ -51,10 +63,10 @@ export default function Emails() {
                       <button onClick={() => setChat(m)} className="flex w-full cursor-pointer items-start gap-3 px-5 py-3.5 text-left transition hover:bg-[#f4f9f6]">
                         <MessageCircle className="mt-0.5 size-4 shrink-0 text-[#008069]" aria-hidden />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate font-semibold text-ink">Undangan{b ? ` kegiatan ${b.title}` : ' kunjungan'} – cek email</span>
+                          <span className="block truncate font-semibold text-ink">{m.kind === 'meeting-staff' ? 'Jadwal' : 'Undangan'}{b ? ` kegiatan ${b.title}` : ' kunjungan'} – cek email</span>
                           <span className="block truncate text-xs text-ink-3">Kepada {m.toName} · {fmtWa(m.to)} · {fmtDateTime(m.at)}</span>
                         </span>
-                        <Badge tone={inv?.status === 'registered' ? 'ok' : 'info'}>{inv?.status === 'registered' ? 'Tamu terdaftar' : 'Undangan → tamu'}</Badge>
+                        {inv?.status === 'registered' ? <Badge tone="ok">Tamu terdaftar</Badge> : <Badge tone={WA_KIND[m.kind]?.tone ?? 'info'}>{WA_KIND[m.kind]?.label ?? 'WhatsApp'}</Badge>}
                       </button>
                     </li>
                   )
@@ -97,8 +109,8 @@ export default function Emails() {
           )}
         </Card>
       </div>
-      <EmailPreview mail={sel} visitor={visitor} booking={booking} invitation={invitation} onClose={() => setSel(null)} />
-      <WaPreview msg={chat} invitation={chat && state.invitations.find((i) => i.id === chat.invitationId)} booking={chat?.bookingId && state.bookings.find((b) => b.id === chat.bookingId)} onClose={() => setChat(null)} />
+      <EmailPreview mail={sel} visitor={visitor ?? (sel?.visitorId && allVisitors.find((v) => v.id === sel.visitorId))} user={user} booking={booking} invitation={invitation} onClose={() => setSel(null)} />
+      <WaPreview msg={chat} invitation={chat?.invitationId && state.invitations.find((i) => i.id === chat.invitationId)} person={chatPerson} booking={chat?.bookingId && state.bookings.find((b) => b.id === chat.bookingId)} onClose={() => setChat(null)} />
     </>
   )
 }

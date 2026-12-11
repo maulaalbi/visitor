@@ -3,32 +3,39 @@ import { Modal } from './ui'
 import { roomNames } from '../lib/rooms'
 import { fmtDay, fmtTime } from '../lib/utils'
 
-// Isi pesan WhatsApp undangan; *tebal* mengikuti format WhatsApp. QR hanya dikirim lewat email, WA mengingatkan tamu untuk cek email.
-export function waText(inv, booking) {
-  const lines = [`Halo *${inv.name}*,`, '']
-  if (booking) {
-    lines.push(`Anda diundang mengikuti kegiatan *${booking.title}* di JIEP Ecogreen Industrial Estate.`, '', `📅 ${fmtDay(booking.startAt)}, ${fmtTime(booking.startAt)}–${fmtTime(booking.endAt)} WIB`, `📍 ${roomNames(booking.roomIds)}`, `👤 Pengundang: ${booking.bookerName}${booking.unit && booking.unit !== '-' ? ` (${booking.unit})` : ''}`)
+const CHECK = 'Silakan cek kotak masuk email Anda (periksa juga folder Spam/Promosi bila belum ada).'
+const bookingLines = (b) => ['', `📅 ${fmtDay(b.startAt)}, ${fmtTime(b.startAt)}–${fmtTime(b.endAt)} WIB`, `📍 ${roomNames(b.roomIds)}`, `👤 Pengundang: ${b.bookerName}${b.unit && b.unit !== '-' ? ` (${b.unit})` : ''}`]
+
+// Isi pesan WhatsApp; *tebal* mengikuti format WhatsApp. QR hanya dikirim lewat email, WA mengingatkan penerima untuk cek email.
+// kind: guest-invite (tamu undangan), meeting-invite (visitor peserta booking), meeting-staff (karyawan peserta booking)
+export function waText(kind, who, booking) {
+  const lines = [`Halo *${who.name}*,`, '']
+  if (kind === 'meeting-invite') {
+    lines.push(`Anda terdaftar sebagai peserta kegiatan *${booking.title}* di JIEP Ecogreen Industrial Estate.`, ...bookingLines(booking))
+    lines.push('', `📧 Detail kegiatan dan QR code visitor Anda sudah kami kirim ke email *${who.email}*. ${CHECK}`, '', 'Saat tiba, scan QR code tersebut di *gate lobby* untuk check-in, lalu di *gate ruang meeting* mulai jam kegiatan.')
+  } else if (kind === 'meeting-staff') {
+    lines.push(`Anda dijadwalkan mengikuti kegiatan *${booking.title}*.`, ...bookingLines(booking))
+    lines.push('', `📧 Detail kegiatan juga sudah kami kirim ke email *${who.email}*. ${CHECK}`, '', 'Pastikan sudah check-in di *gate lobby*, lalu tap kartu karyawan (atau QR karyawan) di *gate ruang meeting* mulai jam kegiatan.')
   } else {
-    lines.push('Anda diundang berkunjung ke JIEP Ecogreen Industrial Estate.')
-    if (inv.note) lines.push('', `📝 Keperluan: ${inv.note}`)
+    if (booking) lines.push(`Anda diundang mengikuti kegiatan *${booking.title}* di JIEP Ecogreen Industrial Estate.`, ...bookingLines(booking))
+    else {
+      lines.push('Anda diundang berkunjung ke JIEP Ecogreen Industrial Estate.')
+      if (who.note) lines.push('', `📝 Keperluan: ${who.note}`)
+    }
+    lines.push('', `📧 QR code undangan sudah kami kirim ke email *${who.email}*. ${CHECK}`, '', 'Saat tiba, tunjukkan QR code dari email tersebut ke *resepsionis* untuk melengkapi data diri. Setelah itu QR yang sama dipakai untuk check-in dan check-out di gate.')
   }
-  lines.push(
-    '',
-    `📧 QR code undangan sudah kami kirim ke email *${inv.email}*. Silakan cek kotak masuk email Anda (periksa juga folder Spam/Promosi bila belum ada).`,
-    '',
-    'Saat tiba, tunjukkan QR code dari email tersebut ke *resepsionis* untuk melengkapi data diri. Setelah itu QR yang sama dipakai untuk check-in dan check-out di gate.',
-    '',
-    'Terima kasih.',
-  )
+  lines.push('', 'Terima kasih.')
   return lines
 }
 
 // *teks* -> tebal
 const rich = (line) => line.split(/(\*[^*]+\*)/).map((t, i) => (t.startsWith('*') && t.endsWith('*') && t.length > 2 ? <b key={i}>{t.slice(1, -1)}</b> : t))
 
-// Pratinjau pesan WhatsApp seperti tampilan ruang chat di ponsel tamu.
-export default function WaPreview({ msg, invitation, booking, onClose }) {
-  if (!msg || !invitation) return null
+// Pratinjau pesan WhatsApp seperti tampilan ruang chat di ponsel penerima.
+// invitation untuk tamu undangan; person (visitor atau karyawan) untuk peserta booking.
+export default function WaPreview({ msg, invitation, person, booking, onClose }) {
+  const who = invitation ?? person
+  if (!msg || !who || (msg.kind !== 'guest-invite' && !booking)) return null
   const time = fmtTime(msg.at)
   return (
     <Modal open onClose={onClose} title="Pratinjau WhatsApp">
@@ -49,7 +56,7 @@ export default function WaPreview({ msg, invitation, booking, onClose }) {
           <p className="mx-auto w-fit max-w-[90%] rounded-md bg-[#fff5c4] px-2.5 py-1 text-center text-[11px] text-[#54656f] shadow-sm">Pesan ini dari akun bisnis resmi JIEP Visitor.</p>
           <div className="relative max-w-[88%] rounded-lg rounded-tl-none bg-white p-1.5 shadow-sm">
             <div className="px-1.5 pt-1 pb-0.5 text-[13.5px] leading-[19px] text-[#111b21]">
-              {waText(invitation, booking).map((l, i) => (l ? <p key={i} className="break-words">{rich(l)}</p> : <div key={i} className="h-[19px]" />))}
+              {waText(msg.kind, who, booking).map((l, i) => (l ? <p key={i} className="break-words">{rich(l)}</p> : <div key={i} className="h-[19px]" />))}
             </div>
             <p className="flex items-center justify-end gap-1 px-1.5 text-[11px] text-[#667781]">{time}</p>
           </div>

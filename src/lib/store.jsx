@@ -115,6 +115,27 @@ function addInvites(state, guests, actor, booking = null) {
   }
 }
 
+// Beri tahu visitor dan karyawan yang dipilih sebagai peserta booking: email info kegiatan
+// (visitor sekaligus QR visitor-nya) dan WhatsApp pengingat cek email bila nomornya ada.
+function notifyParticipants(state, booking, visitorIds = [], staffIds = []) {
+  const emails = []
+  const wa = []
+  for (const id of visitorIds) {
+    const v = state.visitors.find((x) => x.id === id)
+    if (!v) continue
+    if (v.email) emails.push(email('meeting-invite', v.email, v.name, `Undangan kegiatan ${booking.title} – QR Code`, v, { bookingId: booking.id }))
+    if (v.phone) wa.push(waMsg('meeting-invite', v.phone, v.name, { visitorId: v.id, bookingId: booking.id }))
+  }
+  for (const id of staffIds) {
+    const u = state.users.find((x) => x.id === id)
+    if (!u) continue
+    if (u.email) emails.push(email('meeting-staff', u.email, u.name, `Jadwal kegiatan ${booking.title}`, null, { userId: u.id, bookingId: booking.id }))
+    if (u.phone) wa.push(waMsg('meeting-staff', u.phone, u.name, { userId: u.id, bookingId: booking.id }))
+  }
+  if (!emails.length && !wa.length) return state
+  return { ...state, emails: [...emails.reverse(), ...state.emails], wa: [...wa.reverse(), ...state.wa] }
+}
+
 // Admin Divisi hanya boleh membuat, mengubah, dan membatalkan booking divisinya; aksi ubah data lain ditolak.
 const DIVISION_ALLOWED = new Set(['room-book', 'room-update', 'room-cancel', 'notif-read', 'login-log'])
 
@@ -359,7 +380,8 @@ function reducer(state, action) {
         notifications: [{ id: uid('N'), at: nowIso(), read: false, tone: 'info', text: `Booking ruang baru: ${b.title} (${roomNames(b.roomIds)}) ${fmtTime(b.startAt)}`, bookingId: b.id }, ...state.notifications],
         audit: [auditEntry(actor, 'Booking ruang meeting', `${b.id} · ${b.title} — ${roomNames(b.roomIds)}, ${fmtDate(b.startAt)} ${fmtTime(b.startAt)}–${fmtTime(b.endAt)}`), ...state.audit],
       }
-      return guests.length ? addInvites(booked, guests, actor, b) : booked
+      const notified = notifyParticipants(booked, b, b.visitorIds, b.staffIds)
+      return guests.length ? addInvites(notified, guests, actor, b) : notified
     }
     case 'room-master-save': {
       const { room, actor } = action
@@ -408,11 +430,18 @@ function reducer(state, action) {
       const LABEL = { title: 'kegiatan', bookerName: 'pemesan', bookerEmail: 'email', unit: 'divisi', attendees: 'peserta', note: 'catatan', roomIds: 'ruang', startAt: 'jam mulai', endAt: 'jam selesai', visitorIds: 'visitor', staffIds: 'karyawan' }
       const changed = Object.keys(p).filter((k) => JSON.stringify(p[k]) !== JSON.stringify(b[k])).map((k) => LABEL[k] ?? k)
       if (!changed.length) return guests.length ? addInvites(state, guests, actor, b) : state
-      const updated = {
-        ...state,
-        bookings: state.bookings.map((x) => (x.id === id ? next : x)),
-        audit: [auditEntry(actor, 'Ubah booking ruang', `${b.id} · ${b.title} — ${changed.join(', ')}`), ...state.audit],
-      }
+      // hanya peserta yang baru ditambahkan yang diberi tahu
+      const added = (key) => (next[key] ?? []).filter((x) => !(b[key] ?? []).includes(x))
+      const updated = notifyParticipants(
+        {
+          ...state,
+          bookings: state.bookings.map((x) => (x.id === id ? next : x)),
+          audit: [auditEntry(actor, 'Ubah booking ruang', `${b.id} · ${b.title} — ${changed.join(', ')}`), ...state.audit],
+        },
+        next,
+        added('visitorIds'),
+        added('staffIds'),
+      )
       return guests.length ? addInvites(updated, guests, actor, next) : updated
     }
     case 'room-cancel': {

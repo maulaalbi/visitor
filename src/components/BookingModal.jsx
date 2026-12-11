@@ -135,10 +135,13 @@ export default function BookingModal({ date, booking, onClose }) {
     }
     if (edit) {
       updateBooking(booking.id, data)
-      toast(guests.length ? `Booking diperbarui. Undangan dikirim ke ${guests.length} tamu (QR lewat email, pengingat lewat WhatsApp).` : 'Booking diperbarui.')
+      // peserta yang baru ditambahkan ikut diberi tahu lewat email dan WhatsApp
+      const fresh = visitorIds.filter((x) => !(booking.visitorIds ?? []).includes(x)).length + staffIds.filter((x) => !(booking.staffIds ?? []).includes(x)).length + guests.length
+      toast(fresh ? `Booking diperbarui. ${fresh} peserta baru diberi tahu lewat email dan WhatsApp.` : 'Booking diperbarui.')
     } else {
       bookRoom(data)
-      toast(`Booking dibuat. QR dikirim ke ${f.bookerEmail}${guests.length ? `, undangan ke ${guests.length} tamu (QR lewat email, pengingat lewat WhatsApp)` : ''}.`)
+      const total = visitorIds.length + staffIds.length + guests.length
+      toast(`Booking dibuat. QR dikirim ke ${f.bookerEmail}${total ? `, ${total} peserta diberi tahu lewat email dan WhatsApp` : ''}.`)
     }
     onClose()
   }

@@ -45,13 +45,31 @@ const ROOM_COPY = (b) => ({
   qr: true,
 })
 
-export default function EmailPreview({ mail, visitor, booking, invitation, onClose }) {
+// Undangan untuk peserta booking yang sudah terdaftar: visitor mendapat QR visitor-nya, karyawan cukup info kegiatan.
+const MEET_COPY = (kind, p, b) =>
+  kind === 'meeting-invite'
+    ? {
+        heading: `Undangan kegiatan ${b.title}`,
+        body: `Halo ${p.name}, Anda terdaftar sebagai peserta kegiatan "${b.title}" yang diadakan ${b.bookerName}. Saat tiba, scan QR code berikut di gate lobby untuk check-in, lalu di gate ruang meeting mulai pukul ${fmtTime(b.startAt)}.`,
+        cta: null,
+        qr: true,
+      }
+    : {
+        heading: `Jadwal kegiatan ${b.title}`,
+        body: `Halo ${p.name}, Anda dijadwalkan mengikuti kegiatan "${b.title}" yang diadakan ${b.bookerName}. Check-in di gate lobby, lalu tap kartu karyawan atau scan QR karyawan di gate ruang meeting mulai pukul ${fmtTime(b.startAt)}.`,
+        cta: null,
+        qr: false,
+      }
+
+export default function EmailPreview({ mail, visitor, user, booking, invitation, onClose }) {
   if (!mail || !(visitor || booking || invitation)) return null
   const isRoom = mail.kind === 'room-booked'
   const isInv = mail.kind === 'guest-invite'
+  const isMeet = mail.kind === 'meeting-invite' || mail.kind === 'meeting-staff'
   if (isRoom && !booking) return null
   if (isInv && !invitation) return null
-  const c = isRoom ? ROOM_COPY(booking) : COPY[mail.kind](isInv ? invitation : visitor, mail)
+  if (isMeet && (!booking || !(mail.kind === 'meeting-invite' ? visitor : user))) return null
+  const c = isRoom ? ROOM_COPY(booking) : isMeet ? MEET_COPY(mail.kind, visitor ?? user, booking) : COPY[mail.kind](isInv ? invitation : visitor, mail)
   const qr = isRoom ? booking.qr : isInv ? invitation.qr : visitor?.qr
   return (
     <Modal open onClose={onClose} title="Pratinjau Email" wide>
@@ -69,7 +87,7 @@ export default function EmailPreview({ mail, visitor, booking, invitation, onClo
           <h3 className="text-xl font-bold tracking-tight text-ink">{c.heading}</h3>
           <p className="text-[15px] leading-6 text-ink-2">{c.body}</p>
           <div className="space-y-2 rounded-lg bg-tint p-4 text-sm">
-            {isRoom ? (
+            {isRoom || isMeet ? (
               <>
                 <p className="flex items-center gap-2"><CalendarClock className="size-4 text-blue" aria-hidden /> {fmtDateTime(booking.startAt)} – {fmtTime(booking.endAt)}</p>
                 <p className="flex items-center gap-2"><MapPin className="size-4 text-blue" aria-hidden /> {roomNames(booking.roomIds)}</p>
