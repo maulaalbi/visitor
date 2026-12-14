@@ -175,6 +175,8 @@ function reducer(state, action) {
     if (action.type === 'visitor-delete' || t?.flag !== 'stranger') return state
     if (action.type === 'visitor-flag' && action.flag) return state
   }
+  // Resepsionis tidak boleh membuat, mengubah, atau membatalkan booking ruang
+  if (action.actor?.role === 'receptionist' && (action.type === 'room-book' || action.type === 'room-update' || action.type === 'room-cancel')) return state
   if (action.actor?.role === 'division_admin') {
     if (!DIVISION_ALLOWED.has(action.type)) return state
     if (action.type === 'room-update' || action.type === 'room-cancel') {

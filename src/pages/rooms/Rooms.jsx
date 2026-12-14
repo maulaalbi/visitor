@@ -22,6 +22,8 @@ export default function RoomsPage() {
   const [month, setMonth] = useState(loc.state?.month ?? todayKey.slice(0, 7))
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
+  // Resepsionis hanya melihat jadwal dan mencatat check-in manual, tidak membuat booking
+  const canBook = session.role !== 'receptionist'
   // Admin Divisi: tampilkan semua booking atau hanya booking divisinya
   const division = session.role === 'division_admin'
   const [scope, setScope] = useState('all') // all | mine
@@ -50,7 +52,7 @@ export default function RoomsPage() {
 
   return (
     <>
-      <PageHeader title="Ruang Meeting" subtitle="Booking ruang, ubah bila perlu, lalu check-in di pintu ruang." actions={<Button size="lg" icon={CalendarPlus} onClick={() => setAdding(true)}>Booking Ruang</Button>} />
+      <PageHeader title="Ruang Meeting" subtitle={canBook ? 'Booking ruang, ubah bila perlu, lalu check-in di pintu ruang.' : 'Jadwal dan status ruang meeting. Booking dibuat oleh Admin atau Admin Divisi.'} actions={canBook && <Button size="lg" icon={CalendarPlus} onClick={() => setAdding(true)}>Booking Ruang</Button>} />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div role="tablist" aria-label="Tampilan ruang meeting" className="flex w-[300px] max-w-full gap-1 rounded-full border border-line bg-white p-1.5 shadow-card">
@@ -90,7 +92,7 @@ export default function RoomsPage() {
               )}
             />
             {rows.length === 0 ? (
-              <EmptyState icon={CalendarCheck} title={q.trim() ? 'Tidak ditemukan' : division && scope === 'mine' ? `Belum ada booking divisi ${session.unit} hari ini` : 'Belum ada booking hari ini'} text={q.trim() ? `Tidak ada booking yang cocok dengan “${q}”.` : 'Klik Booking Ruang untuk membuat booking pertama.'} />
+              <EmptyState icon={CalendarCheck} title={q.trim() ? 'Tidak ditemukan' : division && scope === 'mine' ? `Belum ada booking divisi ${session.unit} hari ini` : 'Belum ada booking hari ini'} text={q.trim() ? `Tidak ada booking yang cocok dengan “${q}”.` : canBook ? 'Klik Booking Ruang untuk membuat booking pertama.' : 'Booking dibuat oleh Admin atau Admin Divisi.'} />
             ) : (
               <ul className="min-h-0 flex-1 divide-y divide-[#e9f1ec] overflow-y-auto">
                 {rows.map((b) => {

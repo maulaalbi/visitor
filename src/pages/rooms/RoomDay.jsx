@@ -17,6 +17,7 @@ export default function RoomDayPage() {
   const now = useNow()
   const [sel, setSel] = useState(null)
   const [adding, setAdding] = useState(false)
+  const canBook = session.role !== 'receptionist'
   const [tab, setTab] = useState('hours')
   const [q, setQ] = useState('')
   const base = roomsBase(session.role)
@@ -60,7 +61,7 @@ export default function RoomDayPage() {
               </button>
             </div>
             <Button variant="outline" disabled={date === todayKey} onClick={() => go(todayKey)} className="h-10">Hari ini</Button>
-            <Button icon={CalendarPlus} onClick={() => setAdding(true)} className="h-10">Booking Ruang</Button>
+            {canBook && <Button icon={CalendarPlus} onClick={() => setAdding(true)} className="h-10">Booking Ruang</Button>}
           </>
         }
       />

@@ -25,9 +25,10 @@ export default function BookingDetailModal({ bookingId, now, onClose }) {
   const guests = state.invitations.filter((i) => i.bookingId === b.id)
   const method = session.role === 'admin' ? 'Manual (admin)' : 'Manual (resepsionis)'
   const st = effectiveStatus(b, now)
-  // Admin Divisi: ubah dan batalkan hanya untuk booking divisinya; check-in manual tetap oleh petugas
+  // Admin Divisi: ubah dan batalkan hanya untuk booking divisinya; Resepsionis tidak bisa ubah booking. Check-in manual tetap oleh petugas
   const division = session.role === 'division_admin'
   const live = (!division || b.unit === session.unit) && (st === 'booked' || st === 'in_use')
+  const canEdit = live && session.role !== 'receptionist'
   const att = attendanceOf(b, { visitors: state.allVisitors ?? state.visitors, users: state.allUsers ?? state.users, staffLog: state.allStaffLog ?? state.staffLog })
   const stateOf = (r) => (r.present ? (r.outAt ? 'Hadir' : 'Di dalam') : 'Tidak hadir')
   const t = q.trim().toLowerCase()
@@ -54,7 +55,7 @@ export default function BookingDetailModal({ bookingId, now, onClose }) {
         onClose={onClose}
         title="Detail Booking"
         footer={
-          live ? (
+          canEdit ? (
             <>
               <Button icon={Pencil} onClick={() => setEditing(true)}>Ubah booking</Button>
               {st === 'booked' && <Button variant="danger" icon={X} onClick={doCancel}>Batalkan</Button>}
@@ -140,7 +141,7 @@ export default function BookingDetailModal({ bookingId, now, onClose }) {
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold text-ink-3">Kehadiran · hadir {att.present} dari {att.total}</p>
             <span className="flex items-center gap-3">
-              {live && <button onClick={() => setEditing(true)} className="cursor-pointer text-xs font-semibold text-blue hover:underline">Tambah / ubah peserta &amp; undang tamu</button>}
+              {canEdit && <button onClick={() => setEditing(true)} className="cursor-pointer text-xs font-semibold text-blue hover:underline">Tambah / ubah peserta &amp; undang tamu</button>}
               <button onClick={() => { exportAttendance(b, att, 'excel'); toast('File Excel diunduh.') }} className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-blue hover:underline"><FileSpreadsheet className="size-3.5" aria-hidden />Excel</button>
               <button onClick={() => { exportAttendance(b, att, 'pdf'); toast('File PDF diunduh.') }} className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-blue hover:underline"><FileText className="size-3.5" aria-hidden />PDF</button>
             </span>
